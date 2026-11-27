@@ -317,7 +317,10 @@ for (let d = 1; d <= Y; d++) {
 let trusted = 0;
 for (const a of xw.agents) for (const id of a.ties.keys()) if (a.trust(id, xw.day) > 2) trusted++;
 globalThis.bookGift = bookGift0;
-check('ties form through barter from a no-tie start', trades > 0 && gifts > 0 && trusted > 0 && firstAdultGift > 0 && firstTrade <= firstAdultGift,
+// With the hearth on, campmates may come to trust each other through the store before any barter
+// (ODD §2 Ties, Decided 2026-11-26); with it off, barter comes first.
+check(P.hearth.on ? 'ties form from a no-tie start (through barter or the hearth)' : 'ties form through barter from a no-tie start',
+  trades > 0 && gifts > 0 && trusted > 0 && firstAdultGift > 0 && (P.hearth.on || firstTrade <= firstAdultGift),
   trades + ' trades (first day ' + firstTrade + '), ' + gifts + ' gifts (first day ' + firstGift + '; between adults not parent and child ' + firstAdultGift + '), ' + trusted + ' trusted ties after a year');
 const tieA = new Agent(0, 0, xw), tieRec = tieA.tie(1, 0);
 tieRec.owed = 3;

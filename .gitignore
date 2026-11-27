@@ -13,3 +13,4 @@ data/
 # saved colonies (colony.mjs), large and regenerable
 *.colony
 *.bin
+__pycache__/

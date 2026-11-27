@@ -94,17 +94,18 @@ function giftTerms(i, j, day) {
   if (!(i.trust(j.id, day) > 0) || i.grudge(j.id, day)) return null;
   return { weight: i.tieWeight(j.id, day), via: null, parent: false };
 }
-function bookGift(i, j, terms, day) {
+// w: the gift's days of use, what it adds to the recent tallies (agent.js giftDays)
+function bookGift(i, j, terms, day, w = 1) {
   if (terms.parent) {
-    const t = i.tie(j.id, day); t.given += 1; t.n++;
-    const u = j.tie(i.id, day); u.kind += 1; u.n++;
+    const t = i.tie(j.id, day); t.given += 1; t.rg += w; t.n++;
+    const u = j.tie(i.id, day); u.kind += 1; u.rk += w; u.n++;
   } else if (terms.via) {
-    i.gave(terms.via.id, day);
-    terms.via.received(i.id, day);
-    const u = j.tie(i.id, day); u.kind += 1; u.n++;
+    i.gave(terms.via.id, day, w);
+    terms.via.received(i.id, day, w);
+    const u = j.tie(i.id, day); u.kind += 1; u.rk += w; u.n++;
   } else {
-    i.gave(j.id, day);
-    j.received(i.id, day);
+    i.gave(j.id, day, w);
+    j.received(i.id, day, w);
   }
 }
 
@@ -128,11 +129,11 @@ function followCarer(c, world) {
   c.busy = workRate(c) > 0 ? k.busy : 0;
   c.plan = []; c.obs = []; c.practised = [];
   for (const g of FLOW_GOODS) c.got[g] = 0;
-  const t = k.tie(c.id, day); t.given += 1; t.n++;
-  const u = c.tie(k.id, day); u.kind += 1; u.n++;
+  const t = k.tie(c.id, day); t.given += 1; t.rg += 1; t.n++;
+  const u = c.tie(k.id, day); u.kind += 1; u.rk += 1; u.n++;
   if (c.helped) {
-    t.kind += 1;
-    u.given += 1;
+    t.kind += 1; t.rk += 1;
+    u.given += 1; u.rg += 1;
     c.helped = false;
   }
 }
@@ -273,7 +274,7 @@ function childReturn(p, world, partner) {
   const st = strongestTie(p, day);
   let bondDay = 0;
   if (st) {
-    const b = p.need.belonging, b2 = clamp(b - st.bond / PARAMETERS.exchange.belongingSet, 0, 1);
+    const b = p.need.belonging, b2 = clamp(b - bondOf(st.t, 0) / belongSet(), 0, 1);
     const sq = (x) => (1 - x) * (1 - x);
     bondDay = st.t.food / tieMemory(st.t) * fh + (sq(b2) - sq(b)) * N.restSet / 2;
   }

@@ -374,6 +374,22 @@ generation, and growth that brings bands into competition. Design first, one que
       2026-11-17; exp013–015: first-60-day child hunger deaths 13/22/11 → 4/0/2)
 - [x] Children eat in place with their mother (ODD §7.4, Decided 2026-11-17; exp016–018:
       hungry-beside-fed-mother days 1621 → 2)
+- [x] Winter famine traced (From Backlog.): no adult hunger death lacked food in reach; most
+      died with food held in camp and not given (exp019); an adult's gift fails on the giver's
+      weight (exp021)
+- [x] Planning for others (ODD §7.6, Decided 2026-11-18): the plan values gathering extra for
+      gifts and barter tonight; promises counted by trust; the shortlist counts campmates' want
+      (exp023–024; work does not split)
+- [x] Belonging recent and capped per tie (2026-11-19); gifts sized by what pays (11-20); gifts and
+      barter counted by days of use (11-20/21); learned sales (11-22); a tie gives whenever giving
+      pays (11-23) (exp025–030)
+- [x] The hearth: a common store at each camp, put in by trust, drawn by need (ODD §2
+      Households, Decided 2026-11-23/24; exp031–033), its shortfall looked ahead as Keep does
+      (Decided 2026-11-26; exp034: winter hunger at `pays`' level, camps no longer merge)
+- [ ] Learn sales by pair: what it sold, and what that fetched (ODD §7.6, Decided 2026-11-23,
+      unbuilt)
+- [ ] Balance `hearth.half`: trust in the hearth sits at ~0.98, so members put in nearly all
+      (exp033–034)
 **Done when:** households form and dissolve on their own, and a population persists across
 several generations without scaffolding.
 
@@ -585,10 +601,32 @@ How runs are compared is a research question to settle then (ODD §4.10).
       watch the exchange share of run time in long runs
 - [ ] fix: four young men died of thirst on the same day, fed and unhurt (exp007 s1, year 4.08);
       untraced, likely a party out without water
-- [ ] idea: hunger deaths come mostly in winter and early spring (exp007), in clusters that take
-      men without children too; trace a cluster against camp stores and moves
+- ~~idea: hunger deaths come mostly in winter and early spring (exp007), in clusters that take
+      men without children too; trace a cluster against camp stores and moves~~ → **Stage 6**
+      (exp019)
 - [ ] fix: a colony's saved parameters override current defaults on load (colony.mjs), so a run
       from an old colony silently keeps old values; probes take `--set`, but the runner does
       not, and nothing warns
 - [ ] idea: if the mothers' deaths matter to a result, the lever is the weight on a child or a
       mother's own margin (stores, hours), not the gift sum's shape (exp009–011)
+- [ ] fix: a fire is lit every evening an agent holds 2 wood, summer included, so nearly every
+      campmate looks short ~2 wood each morning (planning for others plans against ~22–27 wood
+      lack per adult-day, exp023)
+- [x] idea: planning for others reaches only routes the agent already wants; a stop worth
+      nothing to itself never reaches the shortlist (planner.js planBest, cheap search) — built
+      as `shortlistForOthers` (exp024)
+- [ ] fix: the Barter arm's wood cap is the summed campmate lack, inflated by the fire rule above
+- [ ] idea: belonging by Dunbar's layers made explicit (Chris, 2026-11-19): about 5 ties dealt
+      with weekly, 15 monthly, 150 yearly, each layer meeting its own part of the need, in place
+      of one cap (2, the monthly layer) and one mark (30) summed over all ties (ODD §2 Needs)
+- [ ] fix: smoke fails one check, farming found by tinkering in the bands year (0
+      discoveries), with the hearth on or off (exp031, exp034); not yet raised with Chris
+- [ ] idea: under the hearth a few more adults under 50 die than under gifts alone (exp034:
+      +3, +6, +8), untraced
+- [ ] idea: the hearth's food per member thins year on year, to 0.7–2.6 at year 4's midsummer
+      (exp034), though year 4 had no winter hunger; check over longer runs
+- [ ] fix: exp027–exp032 ran with the probe's `bookGift` hook dropping a gift's days (each
+      evening gift counted 1); exp033 reran the hearth comparison; exp027–028's belonging
+      readings may need a rerun
+- [ ] chore: the local branch `perf/headless-speed` is merged by hand (its `bcdb0ad` speed-ups
+      are in exchange.js and planner.js); delete it when Chris agrees

@@ -290,6 +290,12 @@ var PARAMETERS = {
     startWait: 3,         // years over which each starting woman's first chance to conceive is spread (ODD §5)
   },
 
+  // --- the hearth: a common store at each camp (ODD §2 Households, Decided — Chris, 2026-11-23/24) ---
+  hearth: {
+    on: true,             // members put in by their trust in the hearth and draw tonight's need from it
+    half: 4,              // the trust in the hearth (mean tie trust at it plus its care tally) at which an agent puts in half (Default)
+  },
+
   // --- moving camp (ODD §5, Decided — Chris, 2026-11-03; numbers Default) ---
   camp: {
     move: true,           // bands move camp as a group; off: homes fixed near the band centre
@@ -310,8 +316,20 @@ var PARAMETERS = {
     tolerance: 5,         // kindness received that adds another owedLimit to the grudge limit (Stage 6)
     familiarity: 40,      // dealings that add another tallyMemory to how slowly a tie fades (Stage 6)
     belongingSet: 5,      // tie strength that meets the belonging need
+    recentBelonging: true,  // belonging counts recent dealings (fading in tallyMemory, no familiarity), capped per tie (ODD §2 Needs, Decided 2026-11-19)
+    tieBelongingCap: 2,   // the most belonging one tie gives (with recentBelonging): a dealing each way about monthly
+    belongingSetRecent: 30,  // with recentBelonging, what meets the need: about 15 ties at the cap (Dunbar's monthly layer, ODD §2 Needs)
     priceRate: 0.2,       // error-driven update of the price norm
     relRate: 0.1,         // update of how reliably its trades come off
+    planForOthers: true,  // the plan values gathering extra for gifts and barter tonight (ODD §7.6, Decided 2026-11-18); off: the old main-food-for-wood Trade arm
+    giftSize: true,       // a gift's size is what pays the giver most, up to the receiver's shortfall (ODD §2 Ties, Decided 2026-11-20)
+    giftDays: true,       // a gift counts toward belonging by its days of the receiver's use (ODD §2 Ties)
+    learnSales: true,     // the Barter arm may sell up to what it has learned it sells in a day (ODD §7.6, Decided 2026-11-22)
+    giftWhenPays: true,   // a tie gives whenever giving pays it, not only to a shortfall tonight (ODD §2 Ties, Decided 2026-11-23)
+    barterDays: true,     // a barter counts toward belonging by its legs' days of use (ODD §2 Ties, Decided 2026-11-21)
+    plainForOthers: true,  // with planForOthers: the Give and Barter arms count only what it expects to bring home, without the curiosity term (ODD §7.6, Decided 2026-11-20)
+    trustPromises: true,  // with planForOthers: one promised a gift counts it, by its learned trust in the promiser (ODD §7.6, Decided 2026-11-18)
+    shortlistForOthers: true,  // with planForOthers: stops whose good campmates want are shortlisted by their value with the Give and Barter arms (ODD §7.6, Decided 2026-11-18)
     maxLots: 30,          // lots per trade
     partnersTried: 12,    // partners a holder tries at a place, known ones first (Chris, 2026-11-03)
     marginalLot: 1,       // units used to measure a good's marginal value to need

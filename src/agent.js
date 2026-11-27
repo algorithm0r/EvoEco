@@ -142,6 +142,38 @@ function blendLearned(L) {
 var GEAR_FLOWS = ['rbare', 'rbasket', 'rbag', 'fhours'];
 var FLOW_KEYS = FLOW_GOODS.concat(FLOW_GOODS.map((g) => 'x' + g), ['game'], FLOW_GOODS.map((g) => 'l' + g), GEAR_FLOWS);
 
+// A tie's belonging units, with `more` kindness given beyond what it holds (ODD §2 Needs,
+// Decided 2026-11-19): the smaller of recent kindness received and given, at most the cap;
+// with recentBelonging off, the slow tallies uncapped.
+// What meets the need: belongingSetRecent with recent belonging, else belongingSet. The weight
+// on a tie's need keeps belongingSet (it stays on the slow tally).
+function belongSet() {
+  const E = PARAMETERS.exchange;
+  return E.recentBelonging ? E.belongingSetRecent : E.belongingSet;
+}
+// a good's days of use to j (food, wood, water), or null for any other good (barter, ODD §2
+// Ties, Decided 2026-11-21)
+function goodDays(j, g, x) {
+  const G = PARAMETERS.goods[g];
+  if (G && G.restores) return useDays(j, 'food', x * G.restores);
+  return g === 'wood' || g === 'water' ? useDays(j, g, x) : null;
+}
+// a gift's days of the receiver's use, what it adds to the recent tallies (ODD §2 Ties, Decided
+// 2026-11-20); one per gift with the switch off
+function giftDays(j, c, x) { return PARAMETERS.exchange.giftDays ? useDays(j, c, x) : 1; }
+// x of class c in days of j's use: food (in food levels) over its daily need, wood over one
+// fire, water over a day's drinking
+function useDays(j, c, x) {
+  const N = PARAMETERS.needs, G = PARAMETERS.goods;
+  if (c === 'wood') return x / G.fireWood;
+  if (c === 'water') return x / N.waterDecay;
+  return x / (N.foodDecay * foodScale(j));
+}
+function bondOf(t, more) {
+  const E = PARAMETERS.exchange;
+  return E.recentBelonging ? Math.min(t.rk, t.rg + more, E.tieBelongingCap) : Math.min(t.kind, t.given + more);
+}
+
 var Agent = class Agent {
   // `opts.born`: a newborn (Stage 6), with nothing held and no shelter of its own
   constructor(id, home, world, opts) {
@@ -637,12 +669,18 @@ var Agent = class Agent {
   // balance shrinks at the agent's own forgetting rate (the expected value of its daily chance).
   tie(id, day) {
     let t = this.ties.get(id);
-    if (!t) { t = { kind: 0, given: 0, owed: 0, n: 0, ratio: 0, food: 0, last: day }; this.ties.set(id, t); }
+    if (!t) { t = { kind: 0, given: 0, rk: 0, rg: 0, owed: 0, n: 0, ratio: 0, food: 0, last: day }; this.ties.set(id, t); }
+    if (t.rk === undefined) {   // saved before the recent tallies: what a steady rate would leave in them (ODD §2 Needs)
+      const r = 1 + t.n / PARAMETERS.exchange.familiarity;
+      t.rk = t.kind / r; t.rg = t.given / r;
+    }
     const dt = day - t.last;
     if (dt > 0) {
       const E = PARAMETERS.exchange;
       const f = Math.exp(-dt / (E.tallyMemory * (1 + t.n / E.familiarity)));
       t.kind *= f; t.given *= f; t.food *= f;
+      const fr = Math.exp(-dt / E.tallyMemory);   // recent tallies: no familiarity (ODD §2 Needs, 2026-11-19)
+      t.rk *= fr; t.rg *= fr;
       t.owed *= Math.pow(1 - this.forget, dt);
       t.last = day;
     }
@@ -673,33 +711,36 @@ var Agent = class Agent {
   }
 
   // Belonging (ODD §2 Needs): ties in both directions, trusting and being trusted. Each tie
-  // counts the smaller of the kindness received and the kindness given.
+  // counts the smaller of the kindness received and the kindness given: recently, up to a cap
+  // per tie (Decided 2026-11-19; with recentBelonging off, the slow tallies uncapped).
   belonging(day) {
     let s = 0;
-    for (const id of this.ties.keys()) { const t = this.tie(id, day); s += Math.min(t.kind, t.given); }
-    return clamp(s / PARAMETERS.exchange.belongingSet, 0, 1);
+    for (const id of this.ties.keys()) s += bondOf(this.tie(id, day), 0);
+    return clamp(s / belongSet(), 0, 1);
   }
   // belonging from its ties to `others` alone (the ties it would keep camping with them)
   belongingWith(others, day) {
     let s = 0;
-    for (const o of others) if (o !== this && this.ties.has(o.id)) { const t = this.tie(o.id, day); s += Math.min(t.kind, t.given); }
-    return clamp(s / PARAMETERS.exchange.belongingSet, 0, 1);
+    for (const o of others) if (o !== this && this.ties.has(o.id)) s += bondOf(this.tie(o.id, day), 0);
+    return clamp(s / belongSet(), 0, 1);
   }
   belongingIfGave(id, day) {
     const t = this.tie(id, day);
-    const d = Math.min(t.kind, t.given + 1) - Math.min(t.kind, t.given);
-    return clamp(this.need.belonging + d / PARAMETERS.exchange.belongingSet, 0, 1);
+    const d = bondOf(t, 1) - bondOf(t, 0);
+    return clamp(this.need.belonging + d / belongSet(), 0, 1);
   }
-  gave(id, day) { const t = this.tie(id, day); t.given += 1; t.owed += 1; t.n++; }
-  received(id, day) { const t = this.tie(id, day); t.kind += 1; t.owed -= 1; t.n++; }
+  gave(id, day, w = 1) { const t = this.tie(id, day); t.given += 1; t.rg += w; t.owed += 1; t.n++; }
+  received(id, day, w = 1) { const t = this.tie(id, day); t.kind += 1; t.rk += w; t.owed -= 1; t.n++; }
   // A completed barter is mutual gain (weight `tradeWeight`, swept including 0); a price at
   // least as good as its own fair middle counts as a full kind offer.
   // `key` names the pair ('a|b'), `p` is units of a per unit of b; the particular other's
   // price for that pair is remembered as its model of that agent.
-  traded(id, day, kind, key, p) {
+  // dr, dg: days of use it received and gave, scaling the recent tallies (ODD §2 Ties, Decided
+  // 2026-11-21; 1 with the switch off)
+  traded(id, day, kind, key, p, dr = 1, dg = 1) {
     const E = PARAMETERS.exchange, t = this.tie(id, day);
-    t.kind += kind ? 1 : E.tradeWeight;
-    t.given += E.tradeWeight;
+    t.kind += kind ? 1 : E.tradeWeight; t.rk += (kind ? 1 : E.tradeWeight) * dr;
+    t.given += E.tradeWeight; t.rg += E.tradeWeight * dg;
     t.n++;
     if (!t.ratio) t.ratio = {};
     t.ratio[key] = t.ratio[key] ? Math.exp(Math.log(t.ratio[key]) + 0.3 * (Math.log(p) - Math.log(t.ratio[key]))) : p;

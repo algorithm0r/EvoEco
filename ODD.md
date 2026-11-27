@@ -175,7 +175,161 @@ Chris's reading (median stagnates only once hoarding arrives).
   household is a cluster seen in who plans around whom, like a tribe. Planning together is
   graded by trust in ties (§7.6). Replaces the "light formal unit" above and its exception
   in §4.2; a formal household may return later, on the ladder or when a rule needs one.
+  (2026-11-23: for meeting needs, a group read from ties returns as an entity: the sharing
+  group, below.)
 - Larger groups (tribes) are **not** entities. They emerge as clusters of strong ties.
+- **The sharing group: a clique meets its needs together (Decided — Chris, 2026-11-23):**
+  "among a clique the assumption is that needs are met collectively. we might need to build
+  some ontological grouping. 'household' we avoided and i still want to. i want this grouping
+  to be something that might map onto the band in ancient times and onto the household or
+  individual in modern times (because our cliques are destroyed). cliques plan together and
+  balance shortfalls together."
+  - **The foundation's culture comes after sharing norms (Chris, 2026-11-23):** "i think we
+    want our initial culture to be post-sharing norms". Tomasello et al. (2012) and Tomasello
+    (2016) put fair division between collaborating partners first, and group-wide sharing
+    norms with modern humans' cultural groups, about 150,000 years ago. "equality is not
+    balanced accounts. that's the point": within the group, needs are met whoever produced
+    the goods, and no one expects the accounts to balance. (Ethnography, Claude's summary:
+    immediate-return foragers share camp-wide by demand and suppress accounting, while
+    pairwise gift partnerships such as Ju/'hoansi *hxaro* run between bands; chimpanzees
+    share pairwise, from the holder, by relationship. The model's pairwise tallies were the
+    chimpanzee pattern.)
+  - ~~**A discrete group, read from the ties each day (Decided — Chris, 2026-11-23: "yes
+    please"),** on Claude's proposal. For this purpose it replaces "no discrete boundaries"
+    (§2 Ties, 2026-11-05) and "no household entity" (above, and §7.6 Planning together).~~
+    (Replaced the same day, below: the group is an entity, its membership graded.) Its
+    boundary is never assigned: if a later technology shrinks the groups, that must come
+    through ties weakening.
+  - **Membership is graded, like a tie, and grown by ties and locality (Decided — Chris,
+    2026-11-23):** "i don't really want a hard boundary. it makes sense that planning happens
+    at home. but i don't want that a hard rule. maybe i plan to meet and trade with
+    neighbors. also i'd rather a loose clique. we don't really like alice's brother bob, but
+    he's still one of us. i think the group membership is grown by ties and locality. folks
+    estimate their connection to the group like a tie itself. they can trust the group more
+    or less. this is how they decide what they contribute vs what they keep for themselves in
+    a kind of coop/defect game theory way." So: no threshold and no clique test; each agent
+    holds a relation to the group, as to a person, and its trust in the group sets how much
+    it contributes and how much it keeps. "No household entity" (2026-11-04) is replaced for
+    this purpose; "no discrete boundaries" (2026-11-05) stands.
+  - **The group is a common store at the hearth (Decided — Chris, 2026-11-23: "yes, a common
+    store at the hearth"),** on Claude's proposal: anyone sleeping at a camp may put goods in
+    and draw them out by need. How much each puts in follows its trust in the group; that
+    trust is learned (below). One who walks to another camp to trade is still
+    a member at home. Whether the store holds a band's, a household's or one person's goods
+    follows from who still puts into it; its size is never assigned.
+  - **What each puts in: a share set by trust, mitigated by need (Decided — Chris,
+    2026-11-24):** "yes, a share set by trust, maybe mitigated by need. low trust and high need
+    means keeping to oneself, high trust with high need probably still keeps less than needed
+    trusting in return from the group." Form (Default, Claude): with trust in the group t
+    from 0 to 1, an agent keeps (1 − t) of what it needs from what it brought home, and puts
+    in t of the rest. At t = 0 it keeps everything; at t = 1 it puts everything in and draws
+    by need like anyone else; with high trust and high need it keeps less than it needs.
+  - **A short store is shared in proportion to need (Decided — Chris, 2026-11-24: "yes, in
+    proportion to need"),** on Claude's proposal: every drawer falls short by the same
+    fraction, with no account of who put in what. Free-riding is possible; what reins it in
+    is Open.
+  - **Trust in the group: ties plus the store's care (Decided — Chris, 2026-11-24: "yes, ties
+    plus how often the store met need makes sense"),** on Claude's proposal: an agent's trust
+    in the group comes from its tie trust in those who sleep at the same hearth, and from a
+    fading tally of the times the store met its need when it was short. What it put in counts
+    for nothing: equality is not balanced accounts. (Claude's first proposal, the same day,
+    weighed what the store gave against what one put in; withdrawn as a balanced account.) A
+    store that keeps coming up short lowers its members' trust, and they keep more back.
+  - **A draw is a gift from those who put in, by share (Decided — Chris, 2026-11-24: "yes,
+    credit contributors by share"),** on Claude's proposal: drawing from the store credits
+    the drawer's ties to each contributor, in proportion to that contributor's share of what
+    was drawn, as a gift received, for ties and for belonging. Nothing is owed back. So ties
+    stay fed when goods within a camp go through the store, and one who draws but never puts
+    in gains trust in the givers while their trust in it does not grow, which lowers their
+    trust in the group through its ties part. That is the only check on free-riding; no rule
+    names it.
+  - **Children: the parent's need includes them (Decided — Chris, 2026-11-24):** "yes, parent
+    counts children's needs as its own and i assume that means the parent pulls the child's
+    need from the share when time until the child is old enough to pull their own share." So
+    a parent keeps back by its trust for itself and its children together, and draws from the
+    store for them too, until the child is mature (about 15, §2 above) and draws its own.
+    Under low trust, kin-first feeding follows from keeping back, with no rule about family.
+    (Default, Claude: a child tended by another adult, from 10, is counted in its keeper's
+    need, as care is now.)
+  - **Pairwise gifts continue, from what is kept back (Decided — Chris, 2026-11-24: "yes,
+    pairwise gifts from what's kept back"),** on Claude's proposal: the gift rule (§2 Ties)
+    stands, drawing on what an agent kept back. So a wary agent may keep food from the group
+    and give to a friend, and a tie to one at another hearth is fed by gifts. How much flows
+    through the store and how much pairwise follows from trust, not a rule.
+  - **Planning against own need and the store's shortfall, by trust (Decided — Chris,
+    2026-11-24: "yes, plan against own need and store shortfall by trust"),** on Claude's
+    proposal: each agent plans its day against a blend of its own projected need and the
+    store's projected shortfall (what the hearth will lack for all its members' needs),
+    weighted by its trust in the group, t: at t = 1 it works to fill the store's gaps, at
+    t = 0 only its own. No one plans for the group; division of work, if it comes, is a
+    result. (Default, Claude: the morning's existing order holds, §7.6 Planning together as
+    built: each agent announces what it expects to bring, and those planning later count, in
+    the store's shortfall, what earlier planners will put in, their announced haul times
+    their share.)
+    - **The store's shortfall looks ahead as Keep does (Decided — Chris, 2026-11-26: "yes,
+      look ahead like keep does").** As first built (2026-11-25) the plan counted only
+      tonight's shortfall, so once tonight was covered a haul beyond the agent's own need
+      was worth about (1 − t) of itself to it; with t near 1 nobody stocked the store, and
+      the extra hunger deaths under the hearth fell in winter (exp033, post hoc). Now the
+      store's shortfall is projected over Keep's weeks (§7.6), each week as the hearth has
+      lived that season, discounted as Keep discounts.
+    - *As built (Default, Claude, 2026-11-26):* the store learns, per season and per
+      member-night (so it splits and merges with its members), what is put in, what its
+      members lack against it, and the value per unit to those short (on nights someone is
+      short), at the seasonal-habit rate (`flowRate`). A route's end holdings then also
+      score t times the projected shortfall: from what the store will hold after tonight
+      (its stock, others' put-in and the agent's own, less tonight's draws), each week the
+      goods spoil at their own rates, the week's put-in meets the week's lack first and the
+      stock the rest; what is short is valued at that season's value per unit (tonight's,
+      or the mean of the seasons learned, before a season is). Food and wood; water goes
+      back to its vessels each night and is not stored.
+  - **How the two parts of trust combine (Default, Claude, 2026-11-24):** the store is
+    tallied like a tie: each time it meets an agent's need when short, that is a kind act
+    credited to the group. With s the agent's mean tie trust in the adults sleeping at its
+    hearth plus that tally, t = s / (s + k), where k (a `PARAMETER`) is the trust at which
+    an agent puts in half.
+  - **A draw covers tonight's need only; the store holds the reserve (Decided — Chris,
+    2026-11-24: "yes, tonight's need only, store holds the reserve"),** on Claude's proposal:
+    what is not drawn stays in the store for later nights, so one trusting agent cannot
+    empty it for the week ahead while others go short tonight. Keeping back still looks
+    ahead as now (the Keep projection, §7.6). (Default, Claude: goods in the store wear and
+    spoil as they would held; water in it is capped by its members' water capacity, since it
+    sits in their vessels. As built, 2026-11-25: water put in stays in the vessel it came in,
+    so what is not drawn tonight goes back to those who put it in, by share; a scratch check
+    with a cap on the store's water spilled nearly all of it each night.)
+  - Found (scratch, s2, 120 days on from the 20-year colony, not citable): camps of 14–26
+    adults have 86–100% of adult pairs tied both ways at trust ≥ 2 (62–98% at ≥ 8),
+    clustering 0.93–0.95, each camp one connected group; a fifth of strong ties cross camps.
+    On 2026-11-04 (before births) camps of about 20 were loose webs (density 0.2–0.6 at
+    threshold 1) and no strong tie crossed camps (§4.10).
+  - **Its name: the hearth (Decided — Chris, 2026-11-24: "yes, call it the hearth"),** on
+    Claude's proposal: the group and its store share the word for the place they sit. It
+    reads as the camp's fire for a band, the home's for a household, one person's alone once
+    the group is gone, and implies no kinship. "Sharing group" above means the hearth.
+  - **As built (Default, Claude, 2026-11-25; switch `hearth.on`, exchange.js hearthDay,
+    planner.js hearthDemand):**
+    - *Who:* each camp's members not out for the night. The evening's store comes first;
+      gifts and barter follow, from what is kept back.
+    - *What it brought home:* what it holds of each food, wood and water beyond its holdings
+      that morning. Its need is what it, with the children it keeps, lacks tonight without
+      that haul (as `shortfall`).
+    - *Drawing:* each member, and each child it keeps, draws its lack tonight after keeping.
+      Food is drawn in the store's own mix. Who put in what is tracked by good and spoils with
+      the goods; a draw credits each contributor by its share, in the drawer's tally (to a
+      child, as gifts to children are, via its keeper), with no owing.
+    - *The store's care:* on each night an agent (with its children) was short, the share of
+      its need met, averaged over the classes it was short in; the tally fades as recent
+      tallies do (`tallyMemory`).
+    - *Planning:* a route's end holdings are scored as the agent's own holdings after what it
+      will put in and draw, plus t times the store's remaining shortfall tonight at its value
+      per unit to those short (the mean drop in their needs cost, once per camp per day), plus
+      t times its shortfall in the weeks ahead (above, Decided 2026-11-26). Others' put-in
+      comes from their announced hauls, or a usual day if they have not planned. Its own water
+      need counts as met (it drinks on its route), and campmates' pairwise gift slots are
+      scaled by the share the store is not expected to meet.
+    - *Moving camp:* the store goes with the members, a share to each destination by heads,
+      carried at no weight.
+    - `hearth.half` = 4 (the trust at which an agent puts in half), to be balanced.
 
 ### Ties (Decided)
 - Primate-level reciprocity: each agent keeps a running, fading tally of what each other agent
@@ -192,6 +346,13 @@ Chris's reading (median stagnates only once hoarding arrives).
   stays rough trust, not exact debt (exact accounting is a later technology).
   - **Weight — Default:** how much a trade counts toward the tally, relative to a gift, is a
     swept parameter including 0, so no result rests on our guess.
+  - **The hearth is also a way (Decided — Chris, 2026-11-26: "the hearth is a way i think as
+    long as this doesn't lead to a run away of merging all hearths").** With the hearth on,
+    strangers sharing a camp can come to trust each other through the store's draws before
+    any barter between them (smoke, hearth on: first gift between unrelated adults day 9,
+    first trade day 12). That is allowed. The condition: the hearth must not drive every camp
+    into one. Whether it does is measured (exp032: camp count and the largest camp, hearth
+    against `pays`), not prevented by a rule.
 - **Trust is rough reliability, not an exact ledger.** Exact accounting is a later technology.
 - **Owing: the balance of gifts (Decided — Chris, 2026-11-02).** A gift puts the receiver in
   the giver's debt, and an unreturned gift is not erased. Each further unreturned gift worsens
@@ -273,6 +434,63 @@ Chris's reading (median stagnates only once hoarding arrives).
     means give to the person with the most need (equally tied) then yes"**).** Of all those
     short of a good at a place, the gift that pays its giver most goes first (her weight on
     the receiver × the receiver's gain, less her own cost), then the next, until no gift pays.
+  - **The shortfall caps a gift; it does not set its size (Decided — Chris, 2026-11-20):**
+    "gifts should take into account shortfall (say for max gift) but that shouldn't determine
+    the size of the gift. if two folks have a shortfall one doesn't give all to the other. they
+    share what they have." Found (scratch, s2, 90 days): the evening tried only the whole
+    shortfall (and for food a day's food), so 58% of declined wood promises, and 30% of food,
+    would have paid at the promised amount and were not given.
+    - *As built — Default (Claude, 2026-11-20; exchange.js giftsAt, planner.js giveArm):* in
+      the evening the giver tries a quarter, half, three quarters and all of the most it could
+      give (the smaller of the receiver's shortfall, what it holds and the receiver's room) and
+      gives the size that pays it most, if any pays; a giver short itself stops where its own
+      loss outweighs its weight on the other's gain, so the split is the giver's own reckoning,
+      not a rule of fairness. In the morning the Give arm tries the same four fractions of what
+      it holds for campmates' lack. Switch `exchange.giftSize` (off: the whole shortfall or a
+      day's food in the evening, all or half in the morning).
+  - **A tie gives whenever giving pays, not only to one short tonight (Decided — Chris,
+    2026-11-23):** "yes, give whenever it pays", on Claude's proposal that a tie give whenever
+    the gift rule's own sum pays it (its weight on the receiver's gain, plus the belonging
+    giving brings it, against its own loss), not only when the receiver is short tonight.
+    Chris's aim: "gift based transfer most of the time within the tribe with ties" (§7.6,
+    with what was found). Trust then sets where gift gives way to barter, with no threshold: a
+    closer tie weighs the other's gain more.
+    - *As built — Default (Claude, 2026-11-23; exchange.js giftsAt, planner.js campDemand):* in
+      the evening every campmate a giver would consider (giftTerms) may receive any food, wood
+      or water, short or not. The giver tries a quarter, half, three quarters and all of the
+      most it could give (what it holds, within the receiver's room), and the receiver's
+      shortfall when it has one, and gives the size that pays it most. The receiver's gain is
+      its needs cost with the gift against without, which counts its coming days (the Keep
+      projection), so a gift beyond tonight is worth what it saves the receiver later. No food
+      to an infant (it lives on milk), and no wood or water to a child with a carer (it sits at
+      its carer's fire and drinks with her). In the morning the Give arm has a slot for each
+      such campmate and class: its lack if it has one, else a day of its use (a day's food, one
+      fire, a day's drinking, within its room), valued at the receiver's gain for that amount.
+      Switch `exchange.giftWhenPays` (off: only to a shortfall, capped by it).
+  - **A gift counts toward belonging by its size, in days of the receiver's use (Decided —
+    Chris, 2026-11-20):** "gift size should matter"; "yes, days of use". Found (exp026): with
+    sized gifts every quarter-gift counted 1 in the recent tally, as a whole one did, and the
+    share of adult-days at full belonging rose from 0.32–0.42 to 0.54–0.72.
+    - *As built — Default (Claude, 2026-11-20; agent.js giftDays, life.js bookGift, planner.js
+      giveArm):* a gift adds its days of use to the recent tallies (`rg` for the giver, `rk` for
+      the receiver): food, its food level over the receiver's daily food need (`foodDecay` ×
+      its food scale, so a child's day is smaller); wood, units over one fire (`fireWood`);
+      water, units over a day's drinking (`waterDecay`). A whole night's shortfall is about one
+      day, the old count, so the cap (2) and the full mark (30) stand. Through a keeper, the
+      days are the child's. The slow tallies (trust, grudges, debt) still count one per gift; a
+      barter still adds `tradeWeight` whatever its size; a day of child care still counts one.
+      The morning's Give arm reckons belonging the same way. Switch `exchange.giftDays` (off:
+      one per gift).
+  - **A barter counts by its size too (Decided — Chris, 2026-11-21):** "yes, barter should
+    count by size too". Found (exp027 and a scratch check, s2): counted in days, a gift's median
+    was 0.04 days of use and gifts added about 3 a week to an adult's recent tally, while
+    barters, still counted flat, added about 6 and kept belonging full.
+    - *As built — Default (Claude, 2026-11-21; exchange.js trade, agent.js traded):* each side
+      keeps its weight (what it received: 1 if the terms were kind to it, else `tradeWeight`;
+      what it gave: `tradeWeight`) times that leg's days of use, by giftDays: what it received
+      in its own use, what it gave in the partner's. A leg that is not food, wood or water
+      takes the other leg's days; a deal with neither (3 of 4,677 barters in a scratch count)
+      counts 1. The slow tallies are unchanged. Switch `exchange.barterDays` (off: flat).
     Between people she is tied to equally, her cost is the same, so the needier one (the
     larger gain: the one nearer death, in a child's case) is fed first; a closer tie can
     outweigh a greater need. (Until 2026-11-15 receivers were taken in the order agents are
@@ -308,6 +526,42 @@ Homeostatic set points:
     the projection valued at about 5.
 - **Belonging** = basic trust-based reciprocity ties, in both directions (trusting and being
   trusted). An agent short on belonging seeks ties.
+  - **Belonging is recent, and what one person gives is capped; trust stays slow (Decided —
+    Chris, 2026-11-19):** "belonging should have recency but strong ties should also be getting
+    regular exchanges to keep them strong. also i think summing your values is maybe not right
+    since some are super high and dwarf others. perhaps the belonging that one person can give
+    is capped." Asked whether recency applies to belonging only or to the whole tie: "belonging
+    only, keep trust slow for parents." Found (scratch, colony s2 year 20, 90 days): every adult
+    at full belonging, the median adult's sum of ties about 1,800 against the 5 that meet the
+    need, because familiarity (§2 Ties) kept decades-old ties from fading; a gift could not move
+    it. So belonging counts each tie's recent dealings, faded without familiarity, up to a cap
+    per tie; the slow, familiarity-weighted tally stays the trust that sets grudges (the
+    2026-11-05 goals: parents bonded, elder parents not cut off).
+    - *The weight on a tie's need stays on the slow tally — Default (Claude, 2026-11-19; Chris:
+      "whichever seems right to you").* The weight (§2 Ties, "A tie's need weighs in the
+      giver's own cost") is the intrinsic rung of the ladder, care grown through history, so it
+      follows the history: a mother's weight on a grown child away from her is not lowered by
+      the absence, and a mate outweighs a weekly barter partner. Belonging is the need for
+      present involvement, so it alone is recent and capped. The parent's weight on a child
+      (§7.4, `strongestTie`) stays slow with it.
+    - *As built — Default (Claude, 2026-11-19; `agent.js`, `life.js`, `planner.js`):* each tie
+      keeps a second pair of tallies, recent kindness received and given, added to at every
+      dealing exactly as the slow pair and fading by 1/e in `tallyMemory` days whatever the
+      tie's familiarity. A tie's belonging is the smaller of the two, at most
+      `exchange.tieBelongingCap`; the sum over ties ÷ `belongingSet`, at most 1, as before.
+      Ties saved before the recent pair existed start it at the slow tally ÷ (1 + dealings ÷
+      `familiarity`), what a steady rate of dealings would leave in the fast tally. The
+      belonging a parent expects from a grown child (§7.4, `childReturn`) is its strongest
+      tie's recent units over the same mark. Switch: `exchange.recentBelonging` (off = the slow
+      tally, uncapped, over `belongingSet`).
+    - **Cap 2, full at 30: about 15 partners dealt with monthly (Decided — Chris, 2026-11-19:
+      "yes, set cap 2 and 30").** On Claude's estimate from Dunbar's layers (Hill & Dunbar 2003
+      and after, unchecked): about 5 people in contact weekly, 15 monthly, 150 yearly. With
+      60-day tallies a kindness each way a month holds a tie at about 2, so the cap is the
+      monthly layer and `belongingSetRecent` = 30 is fifteen such ties. The 5 of
+      `belongingSet` stays in the weight on a tie's need. Scratch grid before the run (s2 year
+      20, 90 days): adults had recent dealings with about 24 people, the median tie about one
+      kindness each way in 60 days; at cap 2 and 5 to meet the need, 98% were full.
 - **Rest** = free time; also stands in for higher-order needs.
 - **Not needs:** status, conspicuous consumption. High-quality goods count for quality alone.
 - **Safety — Default:** not a separate need. Stores matter only as protection of future needs.
@@ -882,6 +1136,13 @@ These must **emerge** and never be written into a rule:
   ~~Exception, stated: the household is a **formal unit by rule** (§2); only its membership
   emerges (audit, Chris agreed)~~ (withdrawn 2026-11-04: households are emergent, §2; no
   exception remains)
+  Exception, stated (2026-11-23): the **sharing group** (named **the hearth**, 2026-11-24) is
+  an entity by rule (§2 Households); each agent's membership in it is graded and learned,
+  grown by ties and locality, so its extent emerges. That needs are met within it is the
+  foundation's culture, after sharing norms, not a result. Its rules (2026-11-24: put in by
+  trust, drawn in proportion to need, draws credited to contributors, planning weighted by
+  trust) write none of these, which are results: how much goes through the store, division
+  of work, kin-first feeding, the check on free-riding, and the hearth's size.
 - specialization and the supply chain; any division of labor by sex (2026-11-04)
 - partners moving between bands, and any pattern in who moves (2026-11-04)
 - family structure: who lives, plans and raises children together (2026-11-04)
@@ -1073,7 +1334,9 @@ To be extended as rules are written: every new rule gets checked against this li
 
 ### 4.9 Collectives
 - Households and tribes, both as emergent tie clusters (households: who plans around whom;
-  formal unit withdrawn 2026-11-04, §2).
+  formal unit withdrawn 2026-11-04, §2). The hearth (the sharing group, 2026-11-23/24, §2
+  Households): an entity by rule, a common store at the camp, each agent's membership graded
+  and learned like a tie.
 
 ### 4.10 Observation (what we measure)
 - Per category, the 10th, 50th, 90th and 99th percentiles of quality consumed, over time.
@@ -1817,6 +2080,125 @@ least cost: a shortest path for energy minimizing.
      belonging need now (convex, so an agent short on belonging values giving more) and in
      likelier help later.
   All three values come from learned norms; none is set by rule.
+- **The plan gathers extra for barter and sharing (Decided — Chris, 2026-11-18):** "yes the
+  plan should consider gathering extra for barter and sharing." The reason, Chris: splitting
+  work pays without anyone being better at a task: "if water site A and food site B are x
+  distance apart and each y distance away, both folks save x walking by splitting the work."
+  As built until now the plan held only part of the three uses above: the Trade arm for the
+  agent's main food against wood, and no Give arm (gifts were weighed only in the evening). So
+  no route gathered for anyone else, and exp022 found no division of labor beyond care.
+  - **What campmates will want tonight (Decided — Chris, 2026-11-18, on Claude's proposal):**
+    "yes, that fits." A gatherer judges it from what each campmate needs now, less what that
+    campmate has said it will bring home; one who has not planned yet counts as bringing its
+    usual haul, and a child with a carer counts at its whole need.
+  - **As built — Default (Claude, 2026-11-18; `planner.js` campDemand, giveArm, barterArm;
+    switch `exchange.planForOthers`):**
+    - *Each morning, before its route search,* the agent lists for each of food (in
+      food-levels), wood and water what each campmate (and each child a campmate keeps) is
+      expected to lack tonight: food to its set point after tonight's burn, wood for one fire,
+      and water only for one whose announced route has no drink (one who has not planned is
+      expected to drink as usual; a child drinks and sits at its carer's fire). Expected haul:
+      the announced haul if it has planned, else its habit of what a day brings in this season
+      (its own learned flow, standing for the agent's model of that particular other, §7.6
+      Ties outside the household).
+    - *Give arm:* each lack it would give to (the gift rule's own terms, §2 Ties: a tie, its
+      child, or a child whose keeper is a tie; no grudge) is a slot worth the gift rule's own
+      sum: the giver's weight on the receiver's need times the drop in the receiver's cost
+      (needsCost) for the whole lack, worked out once in the morning and scaled down for a part,
+      plus the belonging the gift brings the giver (belongingIfGave, counted at the end
+      holdings). The route's end holdings are scored as the best of: keeping all; giving every
+      class it can (food, wood, water) to its slots, best value per unit first; each class
+      alone; and half of each.
+    - *Barter arm (replaces the main-food-for-wood Trade arm):* for each class campmates lack,
+      sell up to that lack (half or all of it, at most what it holds) of its main food, wood or
+      water for the class it most wants (morning marginal values at its learned price), at its
+      learned price, both legs scaled by its trade reliability as before. Lack counts here for
+      anyone at camp, tie or not, but not for children with a carer, who do not trade.
+    - Not for a night out (tonight's partners are campmates), and not in the cheaper search
+      that scores camp sites.
+    - **The shortlist counts campmates' want (Decided — Chris, 2026-11-18: "yes please, lets
+      see if we can get some regular exchange", on Claude's proposal that the value of gifts
+      and barter shape which stops make the shortlist).** exp023 found that with the arms
+      only in the route's final score, routes barely changed: a stop worth nothing to the
+      agent itself never reached the shortlist. *As built — Default (Claude, 2026-11-18):* a
+      stop whose good is of a class campmates will want tonight (food, wood or water, with a
+      gift slot or a barter want) is ranked by its one-stop day scored with the Give and Barter
+      arms, against the empty day scored the same way; every other stop is ranked as before.
+      Each activity's stops are ranked only against each other, so the two scorings never
+      compete for one place. Switch `exchange.shortlistForOthers`.
+    - **A promise is counted by whom it is made to, as far as its maker is trusted to keep it
+      (Decided — Chris, 2026-11-18: "yes they should trust those they trust to do what they
+      say").** exp024 found the give side of a split without the take side: the one promised
+      a gift planned as if nothing were coming, so fetched it anyway. *As built — Default
+      (Claude, 2026-11-18):*
+      - A pledge of a gift is a promise to its receiver. One who plans later that morning
+        counts promises made to it as coming in tonight: from each campmate, per good, the
+        larger of its reliability on that campmate's haul times the haul (as before) and its
+        promise trust in that campmate times what was promised (the larger, not the sum, so
+        one gift is not counted twice). Promised food counts as the promiser's main food.
+      - Promise trust is learned per tie like the haul reliability: after the evening's
+        exchange, for each campmate who promised it a gift that morning, the share of the
+        promise (by class, food in food-levels, each class capped at what was promised) that
+        the campmate gave it that evening; one error-driven update at the learning rate.
+        It starts at 0: trust is earned, and promises are made, and so learned from, whether
+        or not they are yet counted.
+      - Only promises to an adult who plans for itself. A promise to a child is not counted
+        by its keeper, and the gift to a child is not learned from.
+      - Switch `exchange.trustPromises`.
+    - **What it can give or sell is what it expects to bring home (Decided — Chris,
+      2026-11-20: "yes, only count what they expect to bring home").** Found (scratch, s2, 90
+      days, new belonging): about 10% of promised wood was given; over the days an agent
+      promised a gift, its plan counted on 928 units of wood at day's end and it held 368 before
+      the exchange. Its hauls matched the plan's estimate without the curiosity term (92
+      against 92 on wood days); that term, the push to try places not seen lately (§4.4), made
+      up 319 of the gap and gifts promised to it 225. Curiosity stays in choosing where to go.
+      *As built — Default (Claude, 2026-11-20; planner.js routeCost, holdingsCost):* the route
+      is scored as before; the Give and Barter arms work from its end holdings less what the
+      curiosity term added to each stop's haul (at most what is there), and their cost is the
+      route's own Keep cost plus what the arm changes against Keep on those holdings, so the
+      three uses are compared on one footing. Gifts promised to it stay counted (the Decided
+      entry above). Switch `exchange.plainForOthers`.
+    - **What its extra fetches is learned from its own trades, and planned on (Decided —
+      Chris, 2026-11-22):** "i feel we need a mechanism for positive feedback from trades in
+      planning. i bring home a little extra. i barter that for something i need. i end up with
+      more net than if i didn't bring home a little extra"; on the proposal that each agent
+      learn from its own completed trades what its extra brings back and plan on that rather
+      than only on tonight's lack: "lets' try it". Chris's worry, recorded: shifting a little
+      time between tasks changes little, and the walking saved comes only when a task is
+      dropped altogether. Claude's reading, unchecked: a shift pays along the way when its
+      terms beat gathering the good oneself, and the walk saved is a bonus at the end. Found
+      (scratch, exp028 data): about 30 adults per colony persistently put a third of their work
+      into wood, but took no food back for it; 1–3% of adult-seasons sent out one class and
+      took in another. The Barter arm sold only into campmates' lack tonight.
+      - *As built — Default (Claude, 2026-11-22; exchange.js trade and exchangeDay, planner.js
+        campDemand and barterArm):* each agent keeps, by class (food in food levels, wood,
+        water), how much it sells by barter in a day, a running mean updated daily at
+        `relRate` (days with no sale count as none; below 0.01 it counts as none). The Barter
+        arm sells a class up to the larger of campmates' lack tonight and that learned amount
+        (campmates' pledged sales still come off their lack), and weighs a class it has
+        sold even when no campmate lacks it; the price stays its learned price and both legs
+        stay scaled by `tradeRel`. The learning is the feedback: what sells is planned on, and
+        what fails to sell falls out of the mean. Switch `exchange.learnSales`.
+      - **Learned by pair: what it sold, and what that fetched (Decided — Chris, 2026-11-23:
+        "yes, learn by pair").** Found (scratch, s2, 60 days): plans counted on selling about
+        0.7 days of extra food in 73% of plans and priced it as buying water or wood, but 79% of
+        the food sold by barter (in days of use) fetched other food, 17% other goods, 2% wood
+        and 1.5% water. Not yet built.
+      - **The aim is gifts, not barter (Chris, 2026-11-23):** "gifts are what we are trying to
+        get working. my vision for an egalitarian tribe is gift based transfer most of the time
+        within the tribe with ties." Found (scratch, s2, 60 days): 2,373 of 2,377 barters were
+        between agents tied both ways (trust > 0); barter between them moved 3,426 days of use,
+        gifts 3,388 (25,236 gifts, many of them small gifts to children). The gift rule (§7.1)
+        and the Give arm give only to a lack tonight, so anything beyond a shortfall moves
+        between ties as barter. Decided the same day: a tie gives whenever giving pays (§2
+        Ties). Learning sales by pair waits on what that does.
+    - **Pledges (Default — Claude, 2026-11-18).** After planning, an agent says at camp what
+      its plan means to give (to whom, of which class) and to sell (of which class). Those who
+      plan after it subtract those pledges from the lack and the want they plan against: the
+      approved "less what they've announced" applied to gifts and sales as well as hauls.
+      Without it every campmate planned for the same child's lack (90 days, scratch: foraging
+      +0.6 h/day, gifts given unchanged). A pledge binds nothing; the evening's gift and barter
+      rules still decide what changes hands.
 
 - **Households plan together (Decided — Chris).** This is how they pool labor: the plan
   can split the work so that the swap at home benefits both.
@@ -1832,6 +2214,9 @@ least cost: a shortest path for energy minimizing.
     to them as gifts or swaps. The swap is the evening's existing exchange at camp. No
     threshold and no household entity: the planning group is as wide as trust reaches, up to
     the whole band. Division of work ("you get food, I'll get wood") is a result.
+    (2026-11-23: within a sharing group, planning together is to be the group's, §2
+    Households. 2026-11-24: each agent plans against its own need and the hearth's store
+    shortfall, weighted by its trust in the hearth; announced hauls still count, §2.)
   - **Ties outside the household (Decided — Chris):** an agent anticipates a tie's route
     from its model of that particular other (yesterday's habit), and values gifts to that tie
     accordingly. The difference between household and tie is information: a household shares

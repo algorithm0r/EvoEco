@@ -217,6 +217,7 @@ var World = class World {
           }
           if (pick) join.set(a, pick);
         });
+        splitStore(camp, [...join.values()].map((o) => [o, 1 / M.length]));   // each takes its share of the hearth's store
         for (const [a, o] of join) { this.moveTo(a, o, tr[o.hex]); this.campJoins = (this.campJoins || 0) + 1; }
         for (const a of join.keys()) this.noteGoods(a, camp.hex);   // it knows what it left there
         if (join.size) camp.members = M.filter((a) => !join.has(a));
@@ -246,6 +247,8 @@ var World = class World {
       let dest = atBest;
       if (!dest) { dest = { hex: best, members: [] }; this.camps.push(dest); }
       dest.movedDay = this.day;
+      // the hearth's store goes with its members, by heads (Default, 2026-11-25)
+      splitStore(camp, [[dest, followers.length / M.length]].concat(M.filter((a) => typeof choice.get(a) === 'object').map((a) => [choice.get(a), 1 / M.length])));
       for (const a of followers) this.moveTo(a, dest, tr[best]);
       for (const a of M) {
         const o = choice.get(a);
@@ -694,10 +697,15 @@ var World = class World {
       const j = this.rng.int(i + 1);
       const t = planOrder[i]; planOrder[i] = planOrder[j]; planOrder[j] = t;
     }
+    this.pledges = new Map(); this.pledgedSale = { food: 0, wood: 0, water: 0 }; this.promises = new Map();   // planning for others (planner.js pledge)
     for (const a of planOrder) {
       if (a.child && workRate(a) === 0) { a.plan = []; continue; }
       a.incoming = expectedIncoming(a, this);
+      a.hearthD = hearthDemand(a, this);   // the hearth's night ahead (ODD §2 Households)
+      a.demand = campDemand(a, this);   // what campmates will lack tonight (ODD §7.6, planning for others)
       a.plan = planDay(a, this);
+      pledge(a, this, a.plan);
+      a.demand = null; a.hearthD = null;
       a.announced = announcedHaul(a, this);
     }
     const order = adults.slice();
@@ -706,6 +714,7 @@ var World = class World {
       const t = order[i]; order[i] = order[j]; order[j] = t;
     }
     this.huntsToday = [];
+    if (PARAMETERS.hearth.on) for (const a of adults) a.holdAM = { ...a.hold };   // what it brings home today is measured from here (the hearth, exchange.js)
     for (const a of order) a.act(this);
     this.settleHunts();                                                //    big game's kills
     this.injuries(adults);                                             //    injuries

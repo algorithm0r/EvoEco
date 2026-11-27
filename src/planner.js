@@ -7,7 +7,10 @@
 // cost of the next `horizon` days living on what is left (the Keep value: food that rots
 // covers fewer days, wood that keeps covers more, a lean-to keeps giving warmth), minus the
 // curiosity bonus for looking at unseen hexes. Yields are the agent's own habit estimates,
-// made optimistic by the curiosity term where it has little experience (ODD §4.4).
+// made optimistic by the curiosity term where it has little experience (ODD §4.4). The trade
+// arm also values gathering extra for others: gifts and sales to campmates tonight (§7.6,
+// planning for others) and, by its trust in the hearth, the store's shortfall tonight and in
+// the weeks ahead (§2 Households).
 //
 // Search (Default): rank every candidate stop by the score of a one-stop day and keep, for
 // EACH ACTIVITY, the best few by gain and the best few by gain per hour of the day it takes
@@ -33,26 +36,44 @@ function planBest(agent, world, withTrade) {
   const cands = undominated(agent, world, planCandidates(agent, world), half);
   // candidates are ranked without the trade arm (five times cheaper; the route itself is
   // built and chosen with it)
-  const base0 = planCost(agent, world, [], false);
+  // a route scored twice this morning is scored once (memoPlanCost, below); while the hour value
+  // is being set, only for an agent not stranded out (a night out's score reads the hour value)
+  const memo = new Map();
+  const early = agent.at >= 0 && !(world.travel(agent.at)[agent.home] <= agent.capacity()) ? null : memo;
+  const base0 = early ? memoPlanCost(agent, world, [], false, early) : planCost(agent, world, [], false);
   agent._hourValue = 0;
   for (const c of cands) {
-    c.solo = planCost(agent, world, [c], false);
+    c.solo = early ? memoPlanCost(agent, world, [c], false, early) : planCost(agent, world, [c], false);
     c.rate = (base0 - c.solo) / planHours(agent, world, [c]);
     if (c.rate > agent._hourValue && c.rate < Infinity) agent._hourValue = c.rate;
+  }
+  // planning for others (ODD §7.6, the shortlist counts campmates' want): a stop whose good
+  // campmates will want tonight is ranked by its one-stop day scored with the Give and Barter
+  // arms, against the empty day scored the same way; each activity's stops are ranked only
+  // against each other, so the two scorings never compete for one place
+  const D = withTrade && PARAMETERS.exchange.shortlistForOthers ? agent.demand : null;
+  let baseT = null;
+  for (const c of cands) {
+    c.rk = c.solo; c.rkRate = c.rate; c.rkBase = base0;
+    if (!D || !actWanted(c.act, D)) continue;
+    if (baseT === null) baseT = memoPlanCost(agent, world, [], true, memo);
+    c.rk = memoPlanCost(agent, world, [c], true, memo);
+    c.rkRate = (baseT - c.rk) / planHours(agent, world, [c]);
+    c.rkBase = baseT;
   }
   const top = [];
   for (const key of ['solo', 'rate']) {
     const kept = ACT_NAMES.map(() => 0);
-    const sorted = cands.slice().sort(key === 'solo' ? (a, b) => a.solo - b.solo : (a, b) => b.rate - a.rate);
+    const sorted = cands.slice().sort(key === 'solo' ? (a, b) => a.rk - b.rk : (a, b) => b.rkRate - a.rkRate);
     for (const c of sorted) {
-      if (!(c.solo < base0) || kept[c.act] >= half) continue;
+      if (!(c.rk < c.rkBase) || kept[c.act] >= half) continue;
       if (top.indexOf(c) < 0) top.push(c);
       kept[c.act]++;
     }
   }
-  const base = planCost(agent, world, [], withTrade);
-  const byGain = greedyRoute(agent, world, top, base, false, withTrade);
-  const byRate = greedyRoute(agent, world, top, base, true, withTrade);
+  const base = memoPlanCost(agent, world, [], withTrade, memo);
+  const byGain = greedyRoute(agent, world, top, base, false, withTrade, memo);
+  const byRate = greedyRoute(agent, world, top, base, true, withTrade, memo);
   const best = byRate.cost < byGain.cost ? byRate : byGain;
   // a night out (ODD §5 multi-day trips) is weighed once the day's route is built: the route
   // as it is if it ends in a hunt, and the route with each hunting stop it weighs added at its
@@ -70,7 +91,7 @@ function planBest(agent, world, withTrade) {
   const drink = cands.filter((c) => c.act === A_DRINK).sort((x, y) => world.travel(startHex(agent))[x.hex] - world.travel(startHex(agent))[y.hex])[0];
   if (drink) for (const p of tries.slice()) if (!p.some((s) => s.act === A_DRINK) && p.length < A.maxStops) tries.push([drink].concat(p));
   // scored without the trade arm (five times cheaper), against the route home scored the same way
-  let bar = tries.length ? planCost(agent, world, best.plan, false) : Infinity, pick = null;
+  let bar = tries.length ? memoPlanCost(agent, world, best.plan, false, memo) : Infinity, pick = null;
   for (const p of tries) {
     const c = outCost(agent, world, p, false);
     if (c < bar) { bar = c; pick = p; }
@@ -112,13 +133,13 @@ function undominated(agent, world, cands, half) {
 
 // One greedy build of the route from the shortlist: each step takes the improving move with
 // the most gain (perHour false) or the most gain per hour of the day it adds (perHour true).
-function greedyRoute(agent, world, top, base, perHour, withTrade) {
+function greedyRoute(agent, world, top, base, perHour, withTrade, memo) {
   const A = PARAMETERS.agents;
   let plan = [], cost = base, hours = 0;
   for (let step = 0; step < A.maxGreedySteps; step++) {
     let bestPlan = null, bestCost = cost, bestScore = 0, bestHours = hours;
     const consider = (p2) => {
-      const c = planCost(agent, world, p2, withTrade);
+      const c = memo ? memoPlanCost(agent, world, p2, withTrade, memo) : planCost(agent, world, p2, withTrade);
       if (!(c < cost)) return;
       const h2 = perHour ? planHours(agent, world, p2) : 0;
       const score = perHour ? (cost - c) / Math.max(0.25, h2 - hours) : cost - c;
@@ -376,14 +397,15 @@ function planCandidates(agent, world) {
 // times how full the hex looked when it last saw it. An old sighting is uncertain (the hex
 // may have regrown or been stripped), and the curiosity term makes that uncertainty
 // optimistic, so stale hexes get looked at again (ODD §4.4).
-function planEstimate(agent, hex, act, day, world) {
+// `plain`: without the curiosity term (what it expects, not what draws it to look; ODD §7.6)
+function planEstimate(agent, hex, act, day, world, plain) {
   const A = PARAMETERS.agents;
   if (act === A_HUNT) return huntEstimate(agent, hex, world);
   if (act === A_SNARE) return agent.rate(A_SNARE) * workRate(agent) * Math.min(1, seenLand(agent, A_SMALL, hex));
   const frac = seenLand(agent, act, hex);
   const sd = A.sightSd * (1 - Math.exp(-(day - agent.seenDay[hex]) / A.sightMemory));
   const tool = TOOL_FOR[act], mult = tool && agent.hold[tool] > 0 ? TOOLS[tool].mult : 1;
-  return agent.rate(act) * mult * workRate(agent) * Math.min(1, frac + A.curiosity * sd);
+  return agent.rate(act) * mult * workRate(agent) * Math.min(1, frac + (plain ? 0 : A.curiosity * sd));
 }
 
 // The cost of a route home for the night; or, for an agent too far out to reach camp today,
@@ -394,6 +416,20 @@ function planCost(agent, world, plan, withTrade) {
     return routeCost(agent, world, plan, withTrade, true);
   }
   return routeCost(agent, world, plan, withTrade, false);
+}
+// planCost, kept for one morning's route search (planBest, after the shortlist's scoring has set
+// the hour value): the two greedy builds share their first steps, and the shortlist's one-stop
+// days scored with the arms are their first moves, so many routes are scored more than once. A
+// speed-up only (2026-11-26): within the search nothing a route's score reads changes (routeCost
+// leaves the agent as it found it), so a kept score is the one the call would return. The key is
+// every field of a stop that routeCost reads; `plan.out` is set as planCost would set it.
+function memoPlanCost(agent, world, plan, withTrade, memo) {
+  let k = withTrade === true ? 'T' : withTrade === false ? 'F' : String(withTrade);
+  for (const s of plan) k += ';' + s.hex + ',' + s.act + ',' + s.hours + ',' + s.unknown + ',' + s.build + ',' + s.recipe + ',' + s.process + ',' + s.sign;
+  const v = memo.get(k);
+  if (v === undefined) { const c = planCost(agent, world, plan, withTrade); memo.set(k, c); return c; }
+  if (agent.at >= 0 && !(world.travel(agent.at)[agent.home] <= agent.capacity())) plan.out = true;
+  return v;
 }
 // The cost of a route that ends in a hunt with the night out where the hunt ends (ODD §5
 // multi-day trips: where to sleep is part of the morning plan, Decided — Chris, 2026-11-11).
@@ -419,6 +455,10 @@ function routeCost(agent, world, plan, withTrade, sleepOut) {
   const shelter = Object.assign({}, agent.shelter);
   let drank = false;
   const lying = new Map();   // what it expects still lies at each stop, as it takes up
+  // what the curiosity term adds to its hauls, kept apart for the Give and Barter arms (ODD §7.6:
+  // what it can give or sell is what it expects to bring home, Decided 2026-11-20)
+  const E = PARAMETERS.exchange;
+  const extra = !sleepOut && withTrade !== false && E.planForOthers && E.plainForOthers && agent.demand ? {} : null;
   for (const s of plan) {
     const leg = world.travel(at)[s.hex];
     hours += leg;
@@ -432,6 +472,10 @@ function routeCost(agent, world, plan, withTrade, sleepOut) {
       const g = GOOD_OF[s.act], room = carryRoom(agent, hold, c, g);
       const q = Math.min(est * s.hours, room + (FOOD_SET[g] ? eatRoom(agent, g) : 0));
       hold[g] += q; carryAdd(c, g, Math.min(q, room));
+      if (extra && IS_GATHER[s.act]) {
+        const qp = Math.min(planEstimate(agent, s.hex, s.act, world.day, world, true) * s.hours, room + (FOOD_SET[g] ? eatRoom(agent, g) : 0));
+        if (q > qp) extra[g] = (extra[g] || 0) + q - qp;
+      }
     } else if (s.act === A_DRINK) {
       drank = true;
       if (s.hex === agent.home && !store) hold.water = Math.max(hold.water, waterCarried(hold));
@@ -520,21 +564,49 @@ function routeCost(agent, world, plan, withTrade, sleepOut) {
     agent._outTonight = false; agent._storeTonight = null; agent._carryFood = 0;
     return cost;
   }
+  agent._plainLess = extra;
   const cost = holdingsCost(agent, world, hold, shelter, hours, drank, agent.need.belonging, withTrade !== false) - bonus;
-  agent._carryFood = 0;
+  agent._carryFood = 0; agent._plainLess = null;
   return cost;
 }
 
 // The cost of ending the day with `hold`: tonight's evening plus the Keep projection. With
-// `withTrade`, the Trade arm too (ODD §7.6 best of keep / trade / give; trade enters the
+// `withTrade` and `exchange.planForOthers` (the default since 2026-11-18), the best of Keep and
+// the Give and Barter arms against what campmates will lack tonight (campDemand, below). With
+// the switch off, the older Trade arm (ODD §7.6 best of keep / trade / give; trade enters the
 // plan): part of one good may be swapped for the other at the going rate, discounted by how
 // reliably the agent's trades have come off, and the cheaper outcome counts. The pair is its
 // main food (the most food in hand) and wood (Stage 5g: one pair keeps the arm cheap). (Give
 // is decided in the exchange phase, where the recipient's need is known; exchange.js.)
 function holdingsCost(agent, world, hold, shelter, busy, drank, belonging, withTrade) {
-  const keep = (h) => keepCost(agent, world, h, shelter, busy, drank, belonging) - projectValue(agent, world, h, shelter);
+  const keep = (h, b) => keepCost(agent, world, h, shelter, busy, drank, b == null ? belonging : b) - projectValue(agent, world, h, shelter);
+  // the hearth (ODD §2 Households, Decided 2026-11-24): what it will put in and draw tonight,
+  // and the store's shortfall weighted by its trust in the hearth
+  const HD = withTrade && agent.hearthD && !agent._outTonight ? agent.hearthD : null;
+  if (HD) { const r = hearthHold(agent, hold, HD); return r.term + holdingsCost0(agent, world, r.hold, belonging, keep); }
+  if (!withTrade) return keep(hold);
+  return holdingsCost0(agent, world, hold, belonging, keep);
+}
+function holdingsCost0(agent, world, hold, belonging, keep) {
   let best = keep(hold);
-  if (!withTrade || !(agent.tradeRel > 0.01)) return best;
+  // planning for others (ODD §7.6, Decided 2026-11-18): the Give and Barter arms against what
+  // campmates will lack tonight; not for a night out, whose partners are not at camp
+  if (PARAMETERS.exchange.planForOthers) {
+    const D = agent._outTonight ? null : agent.demand;
+    if (!D) return best;
+    // the arms work from what it expects to bring home (routeCost's `extra`), costed against
+    // the route's own Keep: Keep here plus what the arm changes on those holdings
+    let H = hold, base = 0;
+    const X = agent._plainLess;
+    if (X) {
+      for (const k in X) if (X[k] > 1e-9) { if (H === hold) H = { ...hold }; H[k] = Math.max(0, H[k] - X[k]); }
+      if (H !== hold) base = best - keep(H);
+    }
+    const g = giveArm(agent, H, D, keep, belonging) + base, b = barterArm(agent, H, D, keep) + base;
+    if (agent._armRec) agent._armRec.won = g < best && g <= b ? 'give' : b < best ? 'barter' : 'keep';
+    return Math.min(best, g, b);
+  }
+  if (!(agent.tradeRel > 0.01)) return best;
   let fd = null, most = 0;
   for (const k of FOODS) { const v = hold[k] * PARAMETERS.goods[k].restores; if (v > most) { most = v; fd = k; } }
   const P = agent.price[(fd || FOODS[0]) + '|wood'];
@@ -553,6 +625,139 @@ function holdingsCost(agent, world, hold, shelter, busy, drank, belonging, withT
     }
   }
   return best;
+}
+
+// ── the hearth in the plan (ODD §2 Households, Decided — Chris, 2026-11-24: "plan against own
+// need and store shortfall by trust"; as built, Default) ─────────────────────────────────
+// Each morning before its route search the agent works out the hearth's night ahead: what the
+// others at its camp will lack after keeping back and what they will put in (from what they
+// announced, or a usual day if they have not planned), and the store's stock. A route's end
+// holdings are then scored as: its own holdings after what it puts in and draws, plus its
+// trust in the hearth times the store's remaining shortfall tonight at the value per unit to
+// those short (the mean drop in their needs cost, once per camp per day), plus its trust times
+// the store's shortfall in the weeks ahead (hearthAhead, Decided 2026-11-26).
+function hearthDemand(agent, world) {
+  if (!PARAMETERS.hearth.on || !agent.camp) return null;
+  const day = world.day, camp = agent.camp, M = camp.members.filter((b) => b.alive && !b.carer);
+  const D = { t: hearthTrust(agent, M, day), need0: {}, Lo: {}, So: {}, per: hearthPer(camp, M, world) };
+  const kids = (x) => keptCharges(x);
+  const nb = (x, c) => {
+    if (c === 'water' && !(x !== agent && x.announced && x.plan && !x.plan.some((s) => s.act === A_DRINK))) return 0;   // one who drinks on its route, or has not planned, lacks no water
+    let n = lackClass(x, c, x.hold);
+    for (const ch of kids(x)) n += lackClass(ch, c, ch.hold);
+    return n;
+  };
+  const S = camp.store;
+  for (const c of HEARTH_CLASSES) { D.need0[c] = nb(agent, c); D.Lo[c] = 0; D.So[c] = S ? haveClass(S.hold, c) : 0; }
+  // the store's stock by good after the others' put-in, for the weeks ahead (food by good, as
+  // each spoils at its own rate; wood)
+  D.pool = Float64Array.from(FOODS, (k) => (S && S.hold[k]) || 0); D.poolW = (S && S.hold.wood) || 0;
+  D.lived = S && S.lived; D.n = M.length; D.tab = projectionTable(world);
+  for (const j of M) {
+    if (j === agent) continue;
+    const haul = expectedHaul(j, world), tj = j.hearthT != null ? j.hearthT : D.t;
+    for (const c of HEARTH_CLASSES) {
+      const hc = haul && c !== 'water' ? haveClass(haul, c) : 0, n = nb(j, c);
+      const put = tj * (hc - Math.min(hc, (1 - tj) * n));
+      D.Lo[c] += Math.max(0, n - (hc - put)); D.So[c] += put;
+      if (put > 1e-9) {
+        const phi = put / hc;
+        if (c === 'food') for (let q = 0; q < FOODS.length; q++) D.pool[q] += phi * (haul[FOODS[q]] || 0);
+        else if (c === 'wood') D.poolW += phi * (haul.wood || 0);
+      }
+    }
+  }
+  return D;
+}
+// The store's shortfall in the weeks ahead (ODD §2 Households, Decided — Chris, 2026-11-26:
+// "yes, look ahead like keep does"): from `pool` (what it holds after tonight; food by good,
+// or wood), over Keep's weeks, each week as the hearth has lived that season per member-night
+// times its members now: the goods spoil at their own rates, the week's put-in meets the week's
+// lack first and the stock the rest, and what is short is valued at the season's value per
+// unit to those short (before a season is learned, the mean of those learned, else tonight's),
+// discounted as Keep discounts. Before the store has lived a night, nothing.
+var HA_SCRATCH = new Float64Array(FOODS.length), HH_SCRATCH = new Float64Array(FOODS.length);
+function hearthAhead(D, c, pool) {
+  const Lv = D.lived;
+  if (!Lv) return 0;
+  const food = c === 'food', NF = FOODS.length, P = HA_SCRATCH;
+  let w = food ? 0 : pool, x = 0, p0 = 0;   // x: food put in with no stock to mix with (held unspoiled)
+  if (food) for (let q = 0; q < NF; q++) { P[q] = pool[q]; p0 += pool[q] * FOOD_REST[q]; }
+  let pm = 0, pn = 0;
+  for (let s = 0; s < 4; s++) if (Lv[s][c].per.nh > 0) { pm += Lv[s][c].per.v; pn++; }
+  const fall = pn ? pm / pn : D.per[c];
+  let cost = 0;
+  for (let k = 0; k < D.tab.length; k++) {
+    const T = D.tab[k], L = Lv[T.si][c];
+    let put = T.len * L.put.v * D.n, need = T.len * L.lack.v * D.n;
+    const m = Math.min(put, need); put -= m; need -= m;
+    let avail = w;
+    if (food) { avail = x; for (let q = 0; q < NF; q++) { P[q] *= T.rot[q]; avail += P[q] * FOOD_REST[q]; } }
+    if (need > 1e-12 && avail > 1e-12) {
+      const f = Math.min(1, need / avail);
+      if (food) { for (let q = 0; q < NF; q++) P[q] *= 1 - f; x *= 1 - f; }
+      else w *= 1 - f;
+      need -= f * avail; avail *= 1 - f;
+    }
+    // a week's put-in beyond its lack stays: food in the stock's mix, or tonight's when the
+    // stock is gone; with neither, held unspoiled
+    if (put > 1e-12) {
+      if (!food) w += put;
+      else {
+        const a = avail - x;
+        if (a > 1e-12) { const g = 1 + put / a; for (let q = 0; q < NF; q++) P[q] *= g; }
+        else if (p0 > 1e-12) for (let q = 0; q < NF; q++) P[q] += put * pool[q] / p0;
+        else x += put;
+      }
+    }
+    if (need > 1e-12) cost += T.beta * (L.per.nh > 0 ? L.per.v : fall) * need;
+  }
+  return cost;
+}
+function hearthPer(camp, M, world) {
+  if (camp._perDay === world.day) return camp._per;
+  const per = {};
+  for (const c of HEARTH_CLASSES) {
+    let gain = 0, q = 0;
+    for (const j of M) for (const x of [j].concat(keptCharges(j))) {
+      const l = lackClass(x, c, x.hold);
+      if (!(l > 1e-9)) continue;
+      const h2 = { ...x.hold };
+      addClass(h2, c, l);
+      gain += Math.max(0, needsCost(x, world, x.hold) - needsCost(x, world, h2)); q += l;
+    }
+    per[c] = q > 0 ? gain / q : 0;
+  }
+  camp._perDay = world.day; camp._per = per;
+  return per;
+}
+function hearthHold(agent, H, D) {
+  const t = D.t;
+  let term = 0, h = null;
+  for (const c of HEARTH_CLASSES) {
+    const haul = Math.max(0, haveClass(H, c) - haveClass(agent.hold, c)), n = D.need0[c];
+    const put = t * (haul - Math.min(haul, (1 - t) * n));
+    const own = Math.max(0, n - (haul - put));
+    const L = D.Lo[c] + own, sup = D.So[c] + put;
+    const draw = L > 1e-9 ? Math.min(1, sup / L) * own : 0;
+    term += t * D.per[c] * Math.max(0, L - sup);
+    // and its shortfall in the weeks ahead, from what stays after tonight (Decided 2026-11-26)
+    if (D.lived && (c === 'food' || c === 'wood')) {
+      const left = sup > 1e-9 ? Math.max(0, sup - L) / sup : 0, phi = haul > 1e-9 ? put / haul : 0;
+      if (c === 'wood') term += t * hearthAhead(D, c, left * (D.poolW + phi * Math.max(0, (H.wood || 0) - (agent.hold.wood || 0))));
+      else {
+        const P = HH_SCRATCH;
+        for (let q = 0; q < FOODS.length; q++) { const k = FOODS[q]; P[q] = left * (D.pool[q] + phi * Math.max(0, (H[k] || 0) - (agent.hold[k] || 0))); }
+        term += t * hearthAhead(D, c, P);
+      }
+    }
+    if (put > 1e-9 || draw > 1e-9) {
+      if (!h) h = { ...H };
+      if (put > 1e-9) takeClass(h, c, Math.min(put, haveClass(h, c)));
+      if (draw > 1e-9) addClass(h, c, draw);
+    }
+  }
+  return { hold: h || H, term };
 }
 
 // Tonight's evening, then the Keep arm: the coming months on what is left (a good is valued
@@ -600,31 +805,43 @@ function keepCost(agent, world, hold, shelter, busy, drank, belonging) {
   const ratio = agent.landRatio, si0 = tab.length ? tab[0].si : -1;
   let thisSeason = ratio !== 1;
   const rateWood = Math.max(0.1, agent.rate(A_WOOD));
-  const keeps = KEEP_RECIPES.filter(([r]) => agent.knows.has(r));
+  const keeps = [];
+  for (let m = 0; m < KEEP_RECIPES.length; m++) if (agent.knows.has(KEEP_RECIPES[m][0])) keeps.push(KEEP_IX[m]);
   const capAhead = cap + agent.walked;   // a walk moving camp shortens today only
   const belongCost = sq(belonging), RF = needReserve('food'), NF = FOODS.length;
   let waterDays = (h.water || 0) / N.waterDecay;   // days of drinking the water held covers
   // the foods as plain numbers (Stage 5g): amounts, and each season's daily inflow
   const fq = FQ_SCRATCH, inflow = foodInflows(agent, world);
   for (let q = 0; q < NF; q++) fq[q] = h[FOODS[q]];
+  // the other goods the weeks ahead change, as plain numbers too (KC_GOODS; a speed-up only,
+  // 2026-11-26: the same tests and sums as on the holding, a good it lacks reading NaN, which
+  // compares and adds as the holding's undefined does)
+  const v = KC_SCRATCH;
+  for (let i = 0; i < KC_GOODS.length; i++) v[i] = h[KC_GOODS[i]];
+  const gourdCap = G.gourd.cap, skinCap = G.waterskin.cap, potCap = G.pot.cap;
   for (let k = 0; k < tab.length; k++) {
     const T = tab[k], S = T.len, si = T.si;
     // gourd fruit kept dries within the step (ODD §2 carrying: weeks)
-    if (h.gourdFruit > 0) { h.driedGourd += h.gourdFruit; h.gourdFruit = 0; }
-    for (const [r, ins] of keeps) {
-      if (h[r] > 0) continue;
-      if (ins.every(([g, q]) => h[g] >= q)) {
-        for (const [g, q] of ins) h[g] -= q;
-        h[r] = 1;
+    if (v[KC_GOURDFRUIT] > 0) { v[KC_DRIEDGOURD] += v[KC_GOURDFRUIT]; v[KC_GOURDFRUIT] = 0; }
+    for (let m = 0; m < keeps.length; m++) {
+      const r = keeps[m][0], ins = keeps[m][1];
+      if (v[r] > 0) continue;
+      let all = true;
+      for (let n = 0; n < ins.length; n++) if (!(v[ins[n][0]] >= ins[n][1])) { all = false; break; }
+      if (all) {
+        for (let n = 0; n < ins.length; n++) v[ins[n][0]] -= ins[n][1];
+        v[r] = 1;
       }
     }
     // the axe speeds the projected wood-cutting while it lasts
-    const wMult = h.axe > 0 ? TOOLS.axe.mult : 1;
-    const Fg = agent.flow[si].game, wt = huntTool(h), sp = Fg && Fg.v > 0 && wt ? Fg.v : 0;
+    const wMult = v[KC_AXE] > 0 ? TOOLS.axe.mult : 1;
+    const wi = v[KC_BOW] > 0 ? KC_BOW : v[KC_SPEAR] > 0 ? KC_SPEAR : -1;   // huntTool
+    const wt = wi === KC_BOW ? 'bow' : wi === KC_SPEAR ? 'spear' : null;
+    const Fg = agent.flow[si].game, sp = Fg && Fg.v > 0 && wt ? Fg.v : 0;
     // a step as the agent has lived this season: what it brings in by gathering and nets in
     // exchange (ODD §7.6: expected future need from seasonal norms)
     const F = agent.flow[si];
-    if (h.axe > 0) h.axe = Math.max(0, h.axe - S * F.wood.v / rateWood / TOOLS.axe.life);
+    if (v[KC_AXE] > 0) v[KC_AXE] = Math.max(0, v[KC_AXE] - S * F.wood.v / rateWood / TOOLS.axe.life);
     // each food rots at its own rate, and what the season brings in is added (Stage 5g)
     const rot = T.rot, inf = inflow[si];
     if (thisSeason && si !== si0) thisSeason = false;
@@ -634,27 +851,31 @@ function keepCost(agent, world, hold, shelter, busy, drank, belonging) {
     // return bare-handed over its return with the gear. With nothing yet learned of the gear (no
     // day of its own with it, nothing told), its guess is its own shortfall: what its hands could
     // not hold, brought home (a basket or bag loose food, a bag bulky goods)
-    const gs = carryGear(h), Rg = gs !== 'bare' ? F['r' + gs] : null, Rb = F.rbare;
+    const Rg = v[KC_BAG] > 0 ? F.rbag : v[KC_BASKET] > 0 ? F.rbasket : null, Rb = F.rbare;   // carryGear
     const learnedGear = !!(Rg && Rg.nh + Rg.nn > 0 && Rb && Rb.v > 0);
     const saved = learnedGear && Rg.v > Rb.v ? F.fhours.v * (1 - Rb.v / Rg.v) : 0;
-    const gl = !learnedGear && (h.basket > 0 || h.bag > 0), gb = h.bag > 0, gbf = !learnedGear && gb;
+    const gl = !learnedGear && (v[KC_BASKET] > 0 || v[KC_BAG] > 0), gb = v[KC_BAG] > 0, gbf = !learnedGear && gb;
     for (let q = 0; q < NF; q++) {
-      const lf = (FOOD_LOOSE[q] ? gl : gbf) && F['l' + FOODS[q]] ? F['l' + FOODS[q]].v : 0;
-      const x = fq[q] * rot[q] + S * (inf[q] + lf + (lr && F[FOODS[q]] ? lr * F[FOODS[q]].v : 0));
+      const Fl = (FOOD_LOOSE[q] ? gl : gbf) ? F[FOOD_LKEY[q]] : undefined, Ff = lr ? F[FOODS[q]] : undefined;
+      const lf = Fl ? Fl.v : 0;
+      const x = fq[q] * rot[q] + S * (inf[q] + lf + (Ff ? lr * Ff.v : 0));
       fq[q] = x > 0 ? x : 0;
     }
-    h.wood = Math.max(0, h.wood + S * (F.wood.v * wMult * (1 + lr) + F.xwood.v + (gb && F.lwood ? F.lwood.v * wMult : 0)));
-    for (const g of GEAR) if (h[g] > 0) h[g] = Math.max(0, h[g] - G[g].wear * S);
+    v[KC_WOOD] = Math.max(0, v[KC_WOOD] + S * (F.wood.v * wMult * (1 + lr) + F.xwood.v + (gb && F.lwood ? F.lwood.v * wMult : 0)));
+    for (let m = 0; m < GEAR.length; m++) { const i = GEAR_IX[m]; if (v[i] > 0) v[i] = Math.max(0, v[i] - G[GEAR[m]].wear * S); }
     // its best weapon adds its multiple of big game's share of the meat, and wears by the hours
     // hunted
     if (sp > 0) {
       fq[FOOD_MEAT] += S * (TOOLS[wt].mult - 1) * sp;
-      h[wt] = Math.max(0, h[wt] - S * sp / Math.max(1, agent.rate(A_HUNT)) / TOOLS[wt].life);
+      v[wi] = Math.max(0, v[wi] - S * sp / Math.max(1, agent.rate(A_HUNT)) / TOOLS[wt].life);
     }
-    if (h.pot > 0) h.pot = Math.max(0, h.pot - G.pot.wear * S);
+    if (v[KC_POT] > 0) v[KC_POT] = Math.max(0, v[KC_POT] - G.pot.wear * S);
     const covered = Math.min(S, waterDays);
     waterDays -= covered;
-    let work = Math.max(0, agent.busyHabit[si].v - saved) + agent.drinkTrip * Math.min(1, N.waterDecay / waterCarried(h)) * (1 - covered / S) + carryWork / S;
+    // waterCarried: vesselCap plus a pot's
+    const vg = v[KC_GOURD], vw = v[KC_SKIN];
+    const carriedW = gourdCap * (vg > 0 ? Math.ceil(vg - 1e-9) : 0) + skinCap * (vw > 0 ? Math.ceil(vw - 1e-9) : 0) + (v[KC_POT] > 0 ? potCap : 0);
+    let work = Math.max(0, agent.busyHabit[si].v - saved) + agent.drinkTrip * Math.min(1, N.waterDecay / carriedW) * (1 - covered / S) + carryWork / S;
     carryWork = 0;
     // harvest (Stage 5d): fields sown before (this year's, at the first ripening) and any the
     // projection sowed come back at the agent's learned return, less the hours of reaping
@@ -676,9 +897,9 @@ function keepCost(agent, world, hold, shelter, busy, drank, belonging) {
     // and food outweighed even a lethal thirst.)
     const Lf = agent.livedFood[si].v;
     let food = Lf + T.persist * (nf - Lf) - S * (N.foodDecay * fs + N.workBurn * work);
-    const fire = Math.min(1, h.wood / (G.fireWood * S));
-    h.wood -= fire * G.fireWood * S;
-    const pot = h.pot > 0;
+    const fire = Math.min(1, v[KC_WOOD] / (G.fireWood * S));
+    v[KC_WOOD] -= fire * G.fireWood * S;
+    const pot = v[KC_POT] > 0;
     for (let q = 0; q < NF && food < 1; q++) {
       const have = fq[q];
       if (!(have > 0)) continue;
@@ -715,6 +936,7 @@ var FOOD_COOK = FOODS.map((k) => PARAMETERS.goods[k].cookedBonus - 1);
 var FOOD_POT = FOODS.map((k) => !!PARAMETERS.goods[k].potCook);
 var FOOD_GRAIN = FOODS.indexOf('grain');
 var FOOD_MEAT = FOODS.indexOf('meat');
+var FOOD_LKEY = FOODS.map((k) => 'l' + k);   // each food's flow key for gear-carried extra ('l' + name)
 var FQ_SCRATCH = new Float64Array(FOODS.length);
 // Each season's daily inflow of each food, gathered and netted in exchange (0 for foods that
 // are only made): worked out once a day per agent, since the flows are learned in the evening.
@@ -791,6 +1013,16 @@ function projectionTable(world) {
 
 // the recipes the Keep projection assumes made, with their inputs as [good, quantity] lists
 var KEEP_RECIPES = Object.keys(RECIPES).filter((r) => RECIPES[r].keep).map((r) => [r, Object.entries(RECIPES[r].inputs)]);
+// keepCost's weeks ahead keep the goods they change (besides the foods) as plain numbers: these,
+// by index (a speed-up only, 2026-11-26)
+var KC_GOODS = [...new Set(['gourdFruit', 'driedGourd', 'wood', 'axe', 'pot', 'bow', 'spear', 'bag', 'basket', 'gourd', 'waterskin']
+  .concat(GEAR, ...KEEP_RECIPES.map(([r, ins]) => [r].concat(ins.map(([g]) => g)))))];
+var KC_IX = Object.fromEntries(KC_GOODS.map((g, i) => [g, i]));
+var KC_GOURDFRUIT = KC_IX.gourdFruit, KC_DRIEDGOURD = KC_IX.driedGourd, KC_WOOD = KC_IX.wood, KC_AXE = KC_IX.axe, KC_POT = KC_IX.pot,
+  KC_BOW = KC_IX.bow, KC_SPEAR = KC_IX.spear, KC_BAG = KC_IX.bag, KC_BASKET = KC_IX.basket, KC_GOURD = KC_IX.gourd, KC_SKIN = KC_IX.waterskin;
+var KEEP_IX = KEEP_RECIPES.map(([r, ins]) => [KC_IX[r], ins.map(([g, q]) => [KC_IX[g], q])]);
+var GEAR_IX = GEAR.map((g) => KC_IX[g]);
+var KC_SCRATCH = new Float64Array(KC_GOODS.length);
 
 // the need cost of a day with every need at its worst: food, water and warmth at death (-1),
 // rest and belonging at 0
@@ -812,16 +1044,27 @@ function needCost(e, withRest, belonging, coldDays) {
 function campMates(agent, world) {
   return agent.camp ? agent.camp.members : world.agents.filter((b) => b.home === agent.home && !b.carer);
 }
+// With `exchange.trustPromises`, also what a campmate promised it this morning (planning for
+// others, pledge below) by its learned trust in that campmate's promises: per good the larger
+// of the two, so one gift is not counted twice (ODD §7.6, Decided 2026-11-18).
 function expectedIncoming(agent, world) {
-  const day = world.day;
+  const day = world.day, G = PARAMETERS.goods;
+  const P = PARAMETERS.exchange.trustPromises && world.promises ? world.promises.get(agent.id) : null;
   let out = null;
   for (const b of campMates(agent, world)) {
-    if (b === agent || !b.announced || !agent.ties.has(b.id)) continue;
-    const t = agent.tie(b.id, day);
-    if (!t.rel || !(t.rel.v > 0) || !(t.kind > 0)) continue;
-    for (const g in b.announced) {
+    if (b === agent || !agent.ties.has(b.id)) continue;
+    const pr = P && P.get(b.id);
+    if (!b.announced && !pr) continue;
+    const t = agent.tie(b.id, day), add = {};
+    if (b.announced && t.rel && t.rel.v > 0 && t.kind > 0) for (const g in b.announced) add[g] = t.rel.v * b.announced[g];
+    if (pr && t.prom && t.prom.v > 0) for (const c of DEMAND_CLASSES) {
+      if (!(pr[c] > 0)) continue;
+      const g = c === 'food' ? pr.good : c, x = t.prom.v * (c === 'food' ? pr[c] / G[g].restores : pr[c]);
+      if (x > (add[g] || 0)) add[g] = x;
+    }
+    for (const g in add) {
       if (!out) out = {};
-      out[g] = (out[g] || 0) + t.rel.v * b.announced[g];
+      out[g] = (out[g] || 0) + add[g];
     }
   }
   return out;
@@ -851,7 +1094,274 @@ function learnReliability(world) {
       if (!t.rel) t.rel = newLearned(0);
       learnOwn(t.rel, Math.min(1, ((a.recv && a.recv.get(b.id)) || 0) / said), r);
     }
-    a.recv = null;
+    // promises made to it this morning: the share of each kept by its maker this evening
+    // (planning for others, ODD §7.6, Decided 2026-11-18)
+    const M = PARAMETERS.exchange.trustPromises && world.promises ? world.promises.get(a.id) : null;
+    if (M) for (const [bid, pr] of M) {
+      if (!a.ties.has(bid)) continue;
+      const got = a.gotBy && a.gotBy.get(bid);
+      let said = 0, kept = 0;
+      for (const c of DEMAND_CLASSES) {
+        if (!(pr[c] > 0)) continue;
+        said += pr[c];
+        kept += Math.min(pr[c], (got && got[c]) || 0);
+      }
+      if (!(said > 0)) continue;
+      const t = a.tie(bid, day);
+      if (!t.prom) t.prom = newLearned(0);
+      learnOwn(t.prom, kept / said, r);
+    }
+    a.recv = null; a.gotBy = null;
+  }
+}
+// a gift received, by class (food in food-levels), for learning whether promises are kept
+function gotGift(j, i, g, x) {
+  const c = g === 'wood' ? 'wood' : g === 'water' ? 'water' : FOODS.indexOf(g) >= 0 ? 'food' : null;
+  if (!c) return;
+  if (!j.gotBy) j.gotBy = new Map();
+  let o = j.gotBy.get(i.id);
+  if (!o) j.gotBy.set(i.id, (o = { food: 0, wood: 0, water: 0 }));
+  o[c] += c === 'food' ? x * PARAMETERS.goods[g].restores : x;
+}
+
+// ── planning for others (ODD §7.6, Decided — Chris, 2026-11-18; as built, Default) ────────
+// Each morning before its route search the agent works out what its campmates (and the
+// children they keep) are expected to lack tonight, by food (food-levels), wood and water: the
+// slots its gifts could fill, each worth the gift rule's own sum, and the lack its barter could
+// meet. The route's end holdings are then scored with these arms (holdingsCost).
+var DEMAND_CLASSES = ['food', 'wood', 'water'];
+function foodLevels(hold) {
+  let s = 0;
+  for (const k of FOODS) s += (hold[k] || 0) * PARAMETERS.goods[k].restores;
+  return s;
+}
+// the food it holds most of, by food-levels
+function mainFood(hold) {
+  let fd = null, most = 0;
+  for (const k of FOODS) { const v = (hold[k] || 0) * PARAMETERS.goods[k].restores; if (v > most) { most = v; fd = k; } }
+  return fd;
+}
+// what a campmate is expected to bring home today: its announced haul if it has planned, else
+// what a day usually brings it in this season (its own learned flow); a child with a carer
+// brings nothing of its own
+function expectedHaul(j, world) {
+  if (j.carer) return null;
+  if (j.announced) return j.announced;
+  const F = j.flow[world.seasonIndex], out = {};
+  for (const g of FLOW_GOODS) if (F[g] && F[g].h > 0) out[g] = F[g].h;
+  return out;
+}
+// what it is expected to lack tonight: food to its set point after tonight's burn, wood for one
+// fire, water only if its announced route has no drink (one who has not planned drinks as usual;
+// a child drinks with, and sits at the fire of, its carer). As exchange.js shortfall, ahead.
+function expectedLack(j, world, haul) {
+  const N = PARAMETERS.needs, G = PARAMETERS.goods, out = { food: 0, wood: 0, water: 0 };
+  if (!isInfant(j)) {
+    const tonight = j.need.food - N.foodDecay * foodScale(j) - N.workBurn * (j.busy || 0);
+    out.food = Math.max(0, 1 - tonight - foodLevels(j.hold) - (haul ? foodLevels(haul) : 0));
+  }
+  if (!j.carer) {
+    out.wood = Math.max(0, G.fireWood - j.hold.wood - ((haul && haul.wood) || 0));
+    if (j.announced && j.plan && !j.plan.some((s) => s.act === A_DRINK))
+      out.water = Math.min(room(j, 'water'), Math.max(0, 1 - (j.need.water - N.waterDecay) - j.hold.water));
+  }
+  return out;
+}
+function addClass(hold, c, x) {
+  if (c === 'food') hold.greens = (hold.greens || 0) + x / PARAMETERS.goods.greens.restores;
+  else hold[c] = (hold[c] || 0) + x;
+}
+// the class of goods an activity brings home, for planning for others (null for none)
+function actClass(act) {
+  if (act === A_DRINK) return 'water';
+  const g = GOOD_OF[act];
+  if (g === 'wood') return 'wood';
+  return g && FOODS.indexOf(g) >= 0 ? 'food' : null;
+}
+// whether campmates will want tonight what an activity brings home (a gift slot or a barter want)
+function actWanted(act, D) {
+  const c = actClass(act);
+  return !!c && (D.gift[c].length > 0 || (D.sell || D.want)[c] > 0);
+}
+function campDemand(agent, world) {
+  if (!PARAMETERS.exchange.planForOthers) return null;
+  const day = world.day, mates = new Set(campMates(agent, world));
+  const D = { gift: { food: [], wood: [], water: [] }, want: { food: 0, wood: 0, water: 0 }, ties: new Map(), buy: {} };
+  let any = false;
+  for (const j of world.agents) {
+    if (j === agent || !mates.has(j.carer || j)) continue;   // campmates, and the children they keep
+    const haul = expectedHaul(j, world), lack = expectedLack(j, world, haul);
+    // less what earlier planners have said they will give it tonight (pledges, below)
+    const pl = world.pledges && world.pledges.get(j.id);
+    if (pl) for (const c of DEMAND_CLASSES) lack[c] = Math.max(0, lack[c] - pl[c]);
+    // less what the hearth's store is expected to meet tonight (ODD §2 Households)
+    const HD = agent.hearthD;
+    if (HD) for (const c of DEMAND_CLASSES) lack[c] *= 1 - (HD.Lo[c] > 1e-9 ? Math.min(1, HD.So[c] / HD.Lo[c]) : 1);
+    const GWP = PARAMETERS.exchange.giftWhenPays;
+    if (!GWP && !(lack.food > 0 || lack.wood > 0 || lack.water > 0)) continue;
+    if (!j.carer) for (const c of DEMAND_CLASSES) D.want[c] += lack[c];   // those who trade for themselves
+    const terms = giftTerms(agent, j, day);
+    if (!terms) continue;
+    const jh = { ...j.hold };
+    if (haul) for (const g in haul) jh[g] = (jh[g] || 0) + haul[g];
+    const c0 = terms.weight > 0 ? needsCost(j, world, jh) : 0;
+    const id = (terms.via || j).id;
+    for (const c of DEMAND_CLASSES) {
+      // its lack; with giftWhenPays (ODD §2 Ties, Decided 2026-11-23) else a day of its use, as
+      // the evening may give it (no food to an infant, no wood or water to a child with a carer)
+      const q = lack[c] > 0 ? lack[c] : !GWP ? 0 : c === 'food' ? (isInfant(j) ? 0 : PARAMETERS.needs.foodDecay * foodScale(j))
+        : j.carer ? 0 : c === 'wood' ? PARAMETERS.goods.fireWood : Math.min(room(j, 'water'), PARAMETERS.needs.waterDecay);
+      if (!(q > 0)) continue;
+      let gain = 0;
+      if (terms.weight > 0) {
+        const jh2 = { ...jh };
+        addClass(jh2, c, q);
+        gain = Math.max(0, terms.weight * (c0 - needsCost(j, world, jh2)));
+      }
+      if (!(gain > 0) && terms.parent) continue;   // a parent's gift pays only through its child's need
+      D.gift[c].push({ id, rid: j.id, parent: terms.parent, q, per: gain / q, days: giftDays(j, c, 1) });
+      if (!terms.parent && !D.ties.has(id)) { const t = agent.tie(id, day); D.ties.set(id, { kind: t.kind, given: t.given, rk: t.rk, rg: t.rg }); }
+      any = true;
+    }
+  }
+  for (const c of DEMAND_CLASSES) D.gift[c].sort((x, y) => y.per - x.per);
+  // less what earlier planners have said they will sell into it
+  if (world.pledgedSale) for (const c of DEMAND_CLASSES) D.want[c] = Math.max(0, D.want[c] - world.pledgedSale[c]);
+  // the class each class would be sold for: the one it wants most at its learned price (morning
+  // marginal values, exchange.js)
+  const fd = mainFood(agent.hold);
+  D.food0 = fd;
+  if (agent.tradeRel > 0.01) {
+    agent.mu = null;
+    const good = (c) => (c === 'food' ? fd : c);
+    // what it may sell of each class: campmates' lack tonight, or what it has learned it sells
+    // in a day if more (ODD §7.6, Decided 2026-11-22; below 0.01, none)
+    const L = PARAMETERS.exchange.learnSales && agent.sells;
+    D.sell = {};
+    for (const c of DEMAND_CLASSES) D.sell[c] = L && L[c] >= 0.01 ? Math.max(D.want[c], L[c]) : D.want[c];
+    for (const c of DEMAND_CLASSES) {
+      if (!(D.sell[c] > 0)) continue;
+      any = true;
+      const g = good(c);
+      let bestV = 0;
+      for (const hc of DEMAND_CLASSES) {
+        const h = good(hc);
+        if (hc === c || !g || !h) continue;
+        const r = unitsFor(agent, g, h);
+        if (!(r > 0)) continue;
+        const v = r * marginal(agent, world, h);
+        if (v > bestV) { bestV = v; D.buy[c] = hc; }
+      }
+    }
+    agent.mu = null;
+  }
+  return any ? D : null;
+}
+// units of h one unit of g fetches at the agent's learned price (0 if it has none)
+function unitsFor(agent, g, h) {
+  const P = agent.price[pairKey(g, h)];
+  if (!P) return 0;
+  const p = Math.exp(P.logp);   // units of the pair's first good per unit of its second
+  return GOODS.indexOf(g) < GOODS.indexOf(h) ? 1 / p : p;
+}
+function takeClass(hold, c, x) {
+  if (c !== 'food') { hold[c] -= x; return; }
+  for (const k of FOODS) {
+    if (!(x > 1e-12)) break;
+    const r = PARAMETERS.goods[k].restores, u = Math.min(hold[k] || 0, x / r);
+    hold[k] -= u; x -= u * r;
+  }
+}
+function haveClass(hold, c) { return c === 'food' ? foodLevels(hold) : (hold[c] || 0); }
+// Give arm: the end holdings less gifts to the slots it holds goods for, best value per unit
+// first, each worth its share of the receiver's gain by the giver's weight; plus the belonging
+// the gifts bring it. Every class together, each alone, and half of each.
+function giveArm(agent, hold, D, keep, belonging) {
+  const classes = DEMAND_CLASSES.filter((c) => D.gift[c].length && haveClass(hold, c) > 1e-6);
+  if (!classes.length) return Infinity;
+  const opts = [classes.map((c) => [c, 1])];
+  if (classes.length > 1) for (const c of classes) opts.push([[c, 1]]);
+  opts.push(classes.map((c) => [c, 0.5]));
+  // sized gifts (ODD §2 Ties, Decided 2026-11-20): a quarter and three quarters as well
+  if (PARAMETERS.exchange.giftSize) { opts.push(classes.map((c) => [c, 0.25])); opts.push(classes.map((c) => [c, 0.75])); }
+  const set = belongSet();
+  let best = Infinity;
+  const rec = agent._armRec;
+  for (const opt of opts) {
+    const h = { ...hold }, n = new Map(), alloc = rec ? [] : null;
+    let value = 0;
+    for (const [c, f] of opt) {
+      let total = 0;
+      for (const s of D.gift[c]) total += s.q;
+      let left = f * Math.min(haveClass(hold, c), total);
+      for (const s of D.gift[c]) {
+        if (!(left > 1e-9)) break;
+        const x = Math.min(s.q, left);
+        left -= x; value += s.per * x;
+        takeClass(h, c, x);
+        if (alloc) alloc.push([s.rid, c, x, s.per * x]);
+        // its days of use, what it adds to the tie's recent tally (ODD §2 Ties, Decided 2026-11-20)
+        if (!s.parent) n.set(s.id, (n.get(s.id) || 0) + (PARAMETERS.exchange.giftDays ? s.days * x : 1));
+      }
+    }
+    let b = belonging;
+    for (const [id, k] of n) { const t = D.ties.get(id); b += (bondOf(t, k) - bondOf(t, 0)) / set; }
+    const cost = keep(h, Math.min(1, b)) - value;
+    if (cost < best) { best = cost; if (rec) { rec.give = alloc; rec.have = { food: haveClass(hold, 'food'), wood: haveClass(hold, 'wood'), water: haveClass(hold, 'water') }; } }
+  }
+  return best;
+}
+// Barter arm: for each class campmates lack, half or all of that lack (at most what it holds)
+// of its main food, wood or water sold for the class it most wants, at its learned price, both
+// legs scaled by how reliably its trades have come off (as the Trade arm before it)
+function barterArm(agent, hold, D, keep) {
+  const rel = agent.tradeRel;
+  if (!(rel > 0.01)) return Infinity;
+  let best = Infinity;
+  const fd = mainFood(hold);
+  for (const c of DEMAND_CLASSES) {
+    const hc = D.buy[c], S = D.sell || D.want;
+    if (!(S[c] > 0) || !hc) continue;
+    const g = c === 'food' ? fd : c, h = hc === 'food' ? (fd || D.food0) : hc;
+    if (!g || !h || g === h || !(hold[g] > 0)) continue;
+    const r = unitsFor(agent, g, h);
+    if (!(r > 0)) continue;
+    const cap = c === 'food' ? S.food / PARAMETERS.goods[g].restores : S[c];
+    const full = Math.min(hold[g], cap);
+    for (const f of [0.5, 1]) {
+      const x = f * full, h2 = { ...hold };
+      h2[g] -= rel * x;
+      h2[h] = (h2[h] || 0) + rel * x * r;
+      const cost = keep(h2);
+      if (cost < best) { best = cost; if (agent._armRec) agent._armRec.sale = [c, rel * x * (c === 'food' ? PARAMETERS.goods[g].restores : 1)]; }
+    }
+  }
+  return best;
+}
+
+// After it plans, what its chosen route's end holdings are best used for is said at camp:
+// gifts it means to give (by receiver and class) and goods it means to sell (by class), so
+// those planning after it count them as already met (ODD §7.6, as built 2026-11-18: planning
+// together, "less what they've said"). The route is scored once more with the arms recorded.
+function pledge(agent, world, plan) {
+  if (!agent.demand || !plan.length || plan.out) return;
+  agent._armRec = { won: null, give: null, sale: null };
+  try { planCost(agent, world, plan.slice(), true); } finally {
+    const R = agent._armRec;
+    agent._armRec = null;
+    if (R.won === 'give' && R.give) for (const [rid, c, x, v] of R.give) {
+      let p = world.pledges.get(rid);
+      if (!p) world.pledges.set(rid, (p = { food: 0, wood: 0, water: 0 }));
+      p[c] += x;
+      // the same gift as a promise to its receiver, from this giver (trustPromises)
+      if (world.promises) {
+        let M = world.promises.get(rid);
+        if (!M) world.promises.set(rid, (M = new Map()));
+        let q = M.get(agent.id);
+        if (!q) M.set(agent.id, (q = { food: 0, wood: 0, water: 0, good: agent.demand.food0 || 'greens', val: { food: 0, wood: 0, water: 0 } }));
+        q[c] += x; q.have = R.have; q.val[c] += v;   // have: the end holdings the morning planned on, by class; val: what the morning valued the gift at (its share of the receiver's gain)
+      }
+    } else if (R.won === 'barter' && R.sale) world.pledgedSale[R.sale[0]] += R.sale[1];
   }
 }
 

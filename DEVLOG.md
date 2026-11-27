@@ -4,6 +4,69 @@
 
 <!-- append new entries above this line -->
 
+## 2026-11-27 — Gifts and the hearth: planning for others, recent belonging, gifts whenever they pay, a common store that looks ahead
+
+**Done:** (2026-11-17 to 11-27, one session across compactions; Chris's aim: gift-based transfer
+within an egalitarian tribe)
+- *Who goes hungry (exp019–022):*
+  - exp019: no adult hunger death lacked food in reach; most died with food held in camp and not given.
+  - exp020: women under 58 give more food and get less.
+  - exp021: an adult's gift fails on the giver's weight (ties too weak), not on the gain.
+  - exp022: adults get 67–71% of their food, wood and water by their own work and 15–17% through exchange; work does not split.
+- *Planning for others (ODD §7.6, Decided 11-18; exp023–024):*
+  - The plan values gathering extra for gifts and barter tonight (`planForOthers`).
+  - Promises are counted by trust; the shortlist counts campmates' want.
+  - Work did not split.
+- *Belonging and gifts:*
+  - Belonging counts recent dealings, capped per tie: cap 2, full at 30, about 15 monthly partners (Decided 11-19).
+  - A gift is sized by what pays, capped at the shortfall (11-20).
+  - A gift counts by its days of the receiver's use (11-20), and a barter by its legs' (11-21).
+  - The Barter arm sells up to what it has learned it sells in a day (11-22).
+  - A tie gives whenever giving pays, not only to a shortfall tonight (11-23).
+  - exp025–030: belonging now falls below full (exp025); more promises are kept (exp026). With exp030's gifts-whenever-pays, gifts carry +0.62–0.65 more of what adults receive. Work still does not split.
+- *The hearth (ODD §2 Households, Decided 11-23/24):*
+  - A common store at each camp. Each member puts in a share set by trust, mitigated by need; draws follow need, and a draw is a gift from those who put in. The store goes with its members when they move.
+  - exp031: the store carries most of what adults take in (3 of 3), free time rises ~+1.9 h, walking falls ~1–1.4 h; fewer are alive.
+  - exp032–033: camps merged in 2 of 3 colonies (exp033), with extra adult deaths +10/+21/+27, which were winter hunger (Q4 hunger 7→21, 2→26, 3→38).
+  - Cause: the planner valued only tonight's shortfall at the store, so nobody stocked it for winter.
+- *The store's shortfall looks ahead as Keep does (Decided 11-26):*
+  - The store learns, per season, its put-in, lack and value per unit (exchange.js `hearthLived`). The planner projects them over the coming weeks, with rot (planner.js `hearthAhead`).
+  - exp034: Q4 hunger in years 1–4 is at `pays`' level (5/0/1 against 5/1/2). Camps no longer merge (largest share 0.25–0.35). Extra adult deaths fall to +3/+6/+8.
+- *Speed:* `perf/headless-speed` `bcdb0ad`'s speed-ups merged by hand into exchange.js and planner.js (Chris: "yes please merge"), about 2.7× faster. A scratch fingerprint check matched before and after (food 459.5321).
+- *Probe bug:* probes/labor.mjs's `bookGift` hook dropped its 5th argument, so in exp027–032 every evening gift counted 1, not its days. Fixed on 11-26; exp033 reran the hearth comparison.
+
+**Changed:**
+- *Model code:*
+  - `src/planner.js`: campDemand, giveArm, barterArm, pledges, hearthDemand, hearthHold, hearthAhead.
+  - `src/exchange.js`: hearthDay, splitStore, hearthLived, giftsAt sizing and when-pays, learned sales.
+  - `src/agent.js`: giftDays, recent tallies.
+  - `src/life.js`: bookGift weight.
+  - `src/world.js`: demand and pledges each morning; the store splits on moves.
+  - `src/params.js`: `hearth.*` and the exchange switches.
+- *Smoke:* the ties check allows the first trust through the hearth.
+- *Probes:*
+  - `labor.mjs`, `flows.mjs`, `famine.mjs`, `giftsum.mjs`, `tradeclass.py`.
+  - `exp019sum.py`–`exp034sum.py` and `exp033season.py`.
+- *Docs:*
+  - ODD §2 Needs, Ties and Households, and §7.6: every Decided entry above, with its as-built Defaults.
+  - The module headers of exchange.js and planner.js.
+
+**State:**
+- *Smoke:* 1 FAILED @ v0.9.0-7-g4597797-dirty (pre-commit), 2026-11-27. Farming is not discovered in the bands year (0 discoveries). It fails with the hearth off too (exp031's note); not yet raised with Chris.
+- *Experiments:* exp019–exp034, raw results in EXPLOG.
+- *Trust in the hearth:* the median is ~0.98, so members put in nearly all they bring home (`hearth.half` 4 unbalanced).
+- *exp034, unexplained:*
+  - Extra adult<50 deaths remain.
+  - Store food per member at camps thins year on year, to 0.7–2.6 by year 4's midsummer, though year 4 had no winter hunger.
+- *Stage 6:* the Done-when (households form and dissolve on their own; a population persists across generations without scaffolding) is not yet judged.
+
+**Next:**
+- Why the hearth's stock thins by year 4, and who the remaining extra dead are.
+- Balance `hearth.half`.
+- Raise the farming smoke failure with Chris.
+- Whether exp027–028's belonging readings need a rerun on the fixed probe.
+- Learn sales by pair is Decided (11-23) and unbuilt.
+
 ## 2026-11-17 — Children at the start; starting parents value them; children eat in place with their mother
 
 **Done:**

@@ -1,6 +1,8 @@
 'use strict';
-// The exchange phase (ODD §3 phase 3): at every hex where agents met today, first gifts to
-// those in need, then barter in rounds, one good at a time, scarcest first.
+// The exchange phase (ODD §3 phase 3): first the hearth at each camp (a common store, put in
+// by trust and drawn by tonight's need, ODD §2 Households); then, at every hex where agents met
+// today, from what each kept back, gifts, then barter in rounds, one good at a time, scarcest
+// first.
 //
 // Goods: GOODS in tree.js, water included (Chris, 2026-11-03), up to the room in the
 // receiver's gourd and pot (ODD §2 water ladder). A barter price is an exchange ratio
@@ -8,9 +10,11 @@
 // GOODS, `p` is units of a per unit of b. Each pair has its own going rate (n(n−1)/2 of them).
 //
 // Rules, all from the ODD:
-// - Gifts (§7.1, §7.6 Give arm): a tie gives on need, with no price, when giving lowers its
-//   own cost — the gift is a trade for belonging (Chris). Strongest ties first; not to someone
-//   whose unreturned gifts have passed the giver's limit (the owing balance, §2).
+// - Gifts (§7.1, §7.6 Give arm): a tie gives, with no price, whenever giving lowers its own
+//   cost, not only to a shortfall tonight — the gift is a trade for belonging (Chris). Its size
+//   is what pays the giver most, capped at the receiver's shortfall; it counts toward belonging
+//   by its days of the receiver's use (§2 Ties). Strongest ties first; not to someone whose
+//   unreturned gifts have passed the giver's limit (the owing balance, §2).
 // - Barter (§7.2): each side values a good by the hours it would cost to get it itself,
 //   adjusted by need; its fair bid is the geometric middle of its own limit and its estimate of
 //   the other's, it bids the better for itself of that and the going rate, and the deal lands
@@ -38,6 +42,7 @@ function exchangeDay(world, live) {
     }
   }
   world.tradesToday = [];
+  hearthDay(world);   // the hearth's store first; gifts and barter from what is kept back (ODD §2 Households)
   const hexes = [...at.keys()].filter((h) => at.get(h).length > 1);
   shuffleInPlace(hexes, world.rng);
   for (const h of hexes) {
@@ -49,6 +54,20 @@ function exchangeDay(world, live) {
   // trades seen where one stood: every agent at the hex learns the rate (price norms, §7.2)
   for (const t of world.tradesToday) for (const a of at.get(t.hex)) a.observePrice(t.key, t.p);
   for (const a of live) a.tradeRel += PARAMETERS.exchange.relRate * ((a.tradedToday ? 1 : 0) - a.tradeRel);
+  // what it sells by barter in a day, by class: a running mean (ODD §7.6, Decided 2026-11-22)
+  if (PARAMETERS.exchange.learnSales) for (const a of live) {
+    const S = a.sells || (a.sells = { food: 0, wood: 0, water: 0 }), T = a.soldToday, k = PARAMETERS.exchange.relRate;
+    for (const c in S) S[c] += k * ((T ? T[c] : 0) - S[c]);
+    a.soldToday = null;
+  }
+}
+// x units of g sold by a today, by class (food in food levels)
+function soldAdd(a, g, x) {
+  const G = PARAMETERS.goods[g];
+  const c = g === 'wood' ? 'wood' : g === 'water' ? 'water' : G && G.restores ? 'food' : null;
+  if (!c) return;
+  const T = a.soldToday || (a.soldToday = { food: 0, wood: 0, water: 0 });
+  T[c] += c === 'food' ? x * G.restores : x;
 }
 
 // units a received from b today (planning together learns from them, planner.js)
@@ -203,17 +222,250 @@ function shortfall(agent, g) {
   return 0;
 }
 
+// ── the hearth (ODD §2 Households, Decided — Chris, 2026-11-23/24) ─────────────────────────
+// A common store at each camp. Each evening, before gifts and barter, every member sleeping
+// at the camp puts in a share of what it brought home today, set by its trust in the hearth
+// and lessened by its need (it keeps (1 − t) of what it, with the children it keeps, needs
+// tonight, and puts in t of the rest); then the store meets tonight's need, of members and of
+// the children they keep, in proportion to need when it is short, with no account of who put
+// in what. A draw is a gift from those whose goods were drawn, by share, for ties and
+// belonging, with nothing owed back. What is not drawn stays in the store, spoiling as held.
+// Trust in the hearth: its mean tie trust in the others at the camp, plus a fading tally of
+// the nights the store met its need (the share met), as t = s / (s + half).
+var HEARTH_CLASSES = ['food', 'wood', 'water'];
+// the classes the store keeps from night to night (water goes back to its vessels each night)
+var HEARTH_KEPT = ['food', 'wood'];
+function newHearthStore() { return { hold: {}, by: {}, lived: null }; }
+// The store's seasons as lived (ODD §2 Households, the look-ahead, Decided 2026-11-26): per
+// season, per member-night, what is put in, what its members lack against it, and the value
+// per unit to those short (learned only on nights someone is short), at `flowRate`.
+function hearthLived(S) {
+  if (!S.lived) S.lived = [0, 1, 2, 3].map(() => {
+    const o = {};
+    for (const c of HEARTH_KEPT) o[c] = { put: newLearned(0), lack: newLearned(0), per: newLearned(0) };
+    return o;
+  });
+  return S.lived;
+}
+function hearthCare(a, day) {
+  const c = a.hcare;
+  if (!c) return 0;
+  const dt = day - c.last;
+  if (dt > 0) { c.v *= Math.exp(-dt / PARAMETERS.exchange.tallyMemory); c.last = day; }
+  return c.v;
+}
+function hearthTrust(a, members, day) {
+  let s = 0, n = 0;
+  for (const b of members) if (b !== a && !b.carer) { s += a.trust(b.id, day); n++; }
+  s = (n ? s / n : 0) + hearthCare(a, day);
+  return s / (s + PARAMETERS.hearth.half);
+}
+// what x lacks of class c tonight with `hold` (as shortfall, any holdings)
+function lackClass(x, c, hold) {
+  const N = PARAMETERS.needs, G = PARAMETERS.goods;
+  if (c === 'food') {
+    if (isInfant(x)) return 0;
+    const tonight = x.need.food - N.foodDecay * foodScale(x) - N.workBurn * (x.busy || 0);
+    let lack = 1 - tonight;
+    for (const k of FOODS) lack -= (hold[k] || 0) * G[k].restores;
+    return Math.max(0, lack);
+  }
+  if (x.carer) return 0;   // a child sits at its carer's fire and drinks with it
+  if (c === 'wood') return Math.max(0, G.fireWood - (hold.wood || 0));
+  if (x.drank) return 0;
+  const room = Math.max(0, waterCarried(hold) - (hold.water || 0));
+  return Math.min(room, Math.max(0, 1 - (x.need.water - N.waterDecay) - (hold.water || 0)));
+}
+function goodsOf(c) { return c === 'food' ? FOODS : [c]; }
+function unitValue(g) { const G = PARAMETERS.goods[g]; return G && G.restores ? G.restores : 1; }
+function keptCharges(a) { return a.charges.filter((ch) => ch.alive && ch.carer === a); }
+// a draw from the store booked as a gift from giver to j (to a child: as gifts to children are,
+// via its keeper), `share` of one gift, `w` days of use; no owing (nothing is owed back)
+function bookDraw(giver, j, keeper, share, w, day) {
+  if (j.child && isParent(giver, j)) {
+    const t = giver.tie(j.id, day); t.given += share; t.rg += w; t.n += share;
+    const u = j.tie(giver.id, day); u.kind += share; u.rk += w; u.n += share;
+    return;
+  }
+  const to = j.child && keeper && keeper !== giver ? keeper : j;
+  const t = giver.tie(to.id, day); t.given += share; t.rg += w; t.n += share;
+  const u = to.tie(giver.id, day); u.kind += share; u.rk += w; u.n += share;
+  if (to !== j) { const v = j.tie(giver.id, day); v.kind += share; v.rk += w; v.n += share; }
+}
+function hearthDay(world) {
+  if (!PARAMETERS.hearth.on || !world.camps) return;
+  const day = world.day, live = new Map(world.agents.map((a) => [a.id, a]));
+  const rec = world.hearthToday = new Map();   // id -> { put, drew } by class (measures)
+  const R = (id) => rec.get(id) || (rec.set(id, { put: { food: 0, wood: 0, water: 0 }, drew: { food: 0, wood: 0, water: 0 } }), rec.get(id));
+  if (!world.hearthAmounts) world.hearthAmounts = {};
+  for (const camp of world.camps) {
+    const M = camp.members.filter((a) => a.alive && !a.out && !a.carer);
+    if (!M.length) continue;
+    const S = camp.store || (camp.store = newHearthStore());
+    // 1. put in
+    for (const a of M) {
+      const t = a.hearthT = hearthTrust(a, M, day);
+      const AM = a.holdAM || {}, kids = keptCharges(a);
+      for (const c of HEARTH_CLASSES) {
+        const gs = goodsOf(c);
+        let haul = 0;
+        const hk = gs.map((g) => { const x = Math.max(0, (a.hold[g] || 0) - (AM[g] || 0)); haul += x * unitValue(g); return x; });
+        if (!(haul > 1e-9) || !(t > 0)) continue;
+        const before = { ...a.hold };
+        gs.forEach((g, q) => { before[g] -= hk[q]; });
+        let need = lackClass(a, c, before);
+        for (const ch of kids) need += lackClass(ch, c, ch.hold);
+        const put = t * (haul - Math.min(haul, (1 - t) * need));
+        if (!(put > 1e-9)) continue;
+        const phi = put / haul;
+        gs.forEach((g, q) => {
+          const x = phi * hk[q];
+          if (!(x > 0)) return;
+          a.hold[g] -= x;
+          S.hold[g] = (S.hold[g] || 0) + x;
+          const by = S.by[g] || (S.by[g] = new Map());
+          by.set(a.id, (by.get(a.id) || 0) + x);
+        });
+        a.mu = null;
+        R(a.id).put[c] += put;
+      }
+    }
+    // 2. draw tonight's need, in proportion to need when short
+    const short = new Map();   // member -> [lack, met] summed over its short classes
+    for (const c of HEARTH_CLASSES) {
+      const gs = goodsOf(c), S0 = gs.map((g) => S.hold[g] || 0);
+      const A = gs.reduce((s, g, q) => s + S0[q] * unitValue(g), 0);
+      const drawers = [], shortC = [];
+      let L = 0;
+      for (const a of M) {
+        const own = lackClass(a, c, a.hold);
+        let mine = own;
+        if (own > 1e-9) { drawers.push({ j: a, keeper: null, l: own, m: a }); L += own; }
+        for (const ch of keptCharges(a)) {
+          const l = lackClass(ch, c, ch.hold);
+          if (l > 1e-9) { drawers.push({ j: ch, keeper: a, l, m: a }); L += l; mine += l; }
+        }
+        if (mine > 1e-9) shortC.push(a);
+      }
+      // the store's season as lived, per member-night (the look-ahead, ODD §2 Households)
+      if (HEARTH_KEPT.indexOf(c) >= 0) {
+        const Lv = hearthLived(S)[world.seasonIndex][c], r = PARAMETERS.agents.flowRate;
+        let put = 0;
+        for (const a of M) { const o = rec.get(a.id); if (o) put += o.put[c]; }
+        learnOwn(Lv.put, put / M.length, r); learnOwn(Lv.lack, L / M.length, r);
+        if (L > 1e-9) {   // the value per unit to those short, as hearthPer (planner.js)
+          let gain = 0;
+          for (const d of drawers) {
+            const h2 = { ...d.j.hold };
+            addClass(h2, c, d.l);
+            gain += Math.max(0, needsCost(d.j, world, d.j.hold) - needsCost(d.j, world, h2));
+          }
+          learnOwn(Lv.per, gain / L, r);
+        }
+      }
+      if (!(L > 1e-9)) continue;
+      const f = A > 1e-9 ? Math.min(1, A / L) : 0;
+      for (const a of shortC) { const s = short.get(a) || [0, 0]; s[0] += 1; s[1] += f; short.set(a, s); }
+      if (!(f > 0)) continue;
+      const B0 = gs.map((g) => (S.by[g] ? [...S.by[g]] : []));
+      for (const d of drawers) {
+        const take = f * d.l, frac = take / A, cred = new Map();
+        gs.forEach((g, q) => {
+          const x = S0[q] * frac;
+          if (!(x > 0)) return;
+          d.j.hold[g] = (d.j.hold[g] || 0) + x;
+          S.hold[g] -= x;
+          world.hearthAmounts[g] = (world.hearthAmounts[g] || 0) + x;   // all time, by good (measures)
+          for (const [cid, u] of B0[q]) {
+            const y = u * frac;
+            S.by[g].set(cid, S.by[g].get(cid) - y);
+            cred.set(cid, (cred.get(cid) || 0) + y * unitValue(g));
+          }
+        });
+        d.j.mu = null;
+        R(d.m.id).drew[c] += take;
+        const w = giftDays(d.j, c, take);
+        for (const [cid, x] of cred) {
+          const giver = live.get(cid);
+          if (!giver || giver === d.j || !(x > 1e-12)) continue;
+          const share = x / take;
+          bookDraw(giver, d.j, d.keeper, share, w * share, day);
+          if (c === 'food') (d.keeper || d.j).tie(cid, day).food += x;   // food a giver brings (ODD §7.4)
+        }
+      }
+    }
+    // 3. the store's care: the share of its need met, on each night it was short
+    for (const [a, [n, met]] of short) {
+      hearthCare(a, day);
+      if (!a.hcare) a.hcare = { v: 0, last: day };
+      a.hcare.v += met / n;
+    }
+    // 4. what stays: water sits in the vessels it came in, so what is not drawn goes back to
+    // them (to those here, by share, up to their room; the rest spills); food spoils as held
+    if (S.hold.water > 0) {
+      const by = S.by.water ? [...S.by.water] : [];
+      let tot = 0;
+      for (const [, u] of by) tot += u;
+      for (const [cid, u] of by) {
+        const a = live.get(cid);
+        if (!a || M.indexOf(a) < 0 || !(tot > 0)) continue;
+        const x = Math.min(S.hold.water * u / tot, Math.max(0, waterCarried(a.hold) - a.hold.water));
+        a.hold.water += x; R(a.id).put.water -= x;
+      }
+      S.hold.water = 0; S.by.water = new Map();
+    }
+    for (const k of FOODS) if (S.hold[k] > 0) scaleStore(S, k, 1 - PARAMETERS.goods[k].rot);
+    for (const g in S.by) for (const [cid, u] of S.by[g]) if (!(u > 1e-9)) S.by[g].delete(cid);
+  }
+}
+function scaleStore(S, g, f) {
+  S.hold[g] *= f;
+  if (S.by[g]) for (const [cid, u] of S.by[g]) S.by[g].set(cid, u * f);
+}
+// a camp's store split when its members part (moving camp): a share to each destination, by
+// heads (Default, Claude, 2026-11-25), carried at no weight
+function splitStore(src, parts) {
+  const S = src.store;
+  if (!S) return;
+  const H = { ...S.hold }, B = {};
+  for (const g in S.by) B[g] = [...S.by[g]];
+  for (const [dst, f] of parts) {
+    if (!(f > 0)) continue;
+    const D = dst.store || (dst.store = newHearthStore());
+    // its seasons as lived go with it (per member-night, so they hold for a part); a store that
+    // has its own keeps them
+    if (S.lived && !D.lived) D.lived = JSON.parse(JSON.stringify(S.lived));
+    for (const g in H) {
+      const x = H[g] * f;
+      if (!(x > 0)) continue;
+      D.hold[g] = (D.hold[g] || 0) + x; S.hold[g] -= x;
+      const db = D.by[g] || (D.by[g] = new Map());
+      for (const [cid, u] of B[g] || []) { db.set(cid, (db.get(cid) || 0) + u * f); S.by[g].set(cid, S.by[g].get(cid) - u * f); }
+    }
+  }
+}
+
 // goods given on need: every food, wood and water
 var GIFT_GOODS = FOODS.concat(['wood', 'water']);
 function giftsAt(world, here) {
   const day = world.day;
+  // A speed-up only (2026-11-26): the giver's and receiver's costs (costWith, needsCost) are
+  // kept for the evening at this hex, per agent, until a gift moves that agent's goods. Nothing
+  // else they read changes here (ties enter only through the belonging passed in, part of the
+  // key), so each kept value is the one the call would return.
+  const memo = new Map();
+  const memoOf = (a) => {
+    let m = memo.get(a);
+    if (!m) memo.set(a, (m = { before: null, need0: null, after: new Map(), needAfter: new Map() }));
+    return m;
+  };
   for (const g of GIFT_GOODS) {
     const G = PARAMETERS.goods[g];
     // j's gift of g, as it stands: givers who will consider it (a tie to j, j's parent, or a tie
     // to the keeper of the child j, Stage 6: giftTerms), most weight on j's need first, then
     // most trust; the first whose gift pays gives, each giver once. Returns { i, terms, amount,
     // pay } or null.
-    const giftFor = (j, need, gave) => {
+    const giftFor = (j, need, gave, short) => {
       const givers = [];
       for (const i of here) {
         if (i === j || i.carer || !(i.hold[g] > 0) || gave.has(i)) continue;
@@ -224,27 +476,50 @@ function giftsAt(world, here) {
       for (const { i, terms } of givers) {
         // the whole shortfall, or if that does not pay, a day's food (Stage 6: one deep in
         // hunger's debt needs more at once than anyone gives, and got nothing)
-        const sizes = [Math.min(need, i.hold[g], room(j, g))];
-        if (G && G.restores) sizes.push(Math.min(sizes[0], PARAMETERS.needs.foodDecay * foodScale(j) / G.restores));
-        const before = costWith(i, world, i.hold);
+        // with giftSize (ODD §2 Ties, Decided 2026-11-20), the shortfall only caps the gift: a
+        // quarter, half, three quarters or all of the most it could give, whichever pays most
+        const most = Math.min(need, i.hold[g], room(j, g)), sized = PARAMETERS.exchange.giftSize;
+        const sizes = sized ? [0.25, 0.5, 0.75, 1].map((f) => f * most) : [most];
+        // giving whenever it pays (ODD §2 Ties, Decided 2026-11-23): the shortfall is one size more
+        if (short > 1e-9 && short < most) sizes.push(short);
+        if (!sized && G && G.restores) sizes.push(Math.min(sizes[0], PARAMETERS.needs.foodDecay * foodScale(j) / G.restores));
+        const mi = memoOf(i);
+        const before = mi.before !== null ? mi.before : (mi.before = costWith(i, world, i.hold));
+        let pick = null;
         for (const x of sizes) {
           if (!(x > 1e-6)) continue;
-          const hold2 = { ...i.hold };
-          hold2[g] -= x;
-          let cAfter = costWith(i, world, hold2, terms.parent ? i.need.belonging : i.belongingIfGave((terms.via || j).id, day));
+          const bel = terms.parent ? i.need.belonging : i.belongingIfGave((terms.via || j).id, day);
+          const ka = g + '|' + x + '|' + bel;
+          let cAfter = mi.after.get(ka);
+          if (cAfter === undefined) {
+            const hold2 = { ...i.hold };
+            hold2[g] -= x;
+            mi.after.set(ka, (cAfter = costWith(i, world, hold2, bel)));
+          }
           // the receiver's need weighs in the giver's own cost, by the giver's weight on it (ODD
           // §2 Ties, Decided 2026-11-05; a parent's weight on its child, §7.4, Decided 2026-11-06)
-          if (terms.weight > 0) cAfter -= terms.weight * (needsCost(j, world, j.hold) - needsCost(j, world, ({ ...j.hold, [g]: j.hold[g] + x })));
-          if (cAfter < before) return { i, terms, amount: x, pay: before - cAfter };   // giving must pay the giver
+          if (terms.weight > 0) {
+            const mj = memoOf(j), kb = g + '|' + x;
+            const n0 = mj.need0 !== null ? mj.need0 : (mj.need0 = needsCost(j, world, j.hold));
+            let n1 = mj.needAfter.get(kb);
+            if (n1 === undefined) mj.needAfter.set(kb, (n1 = needsCost(j, world, ({ ...j.hold, [g]: j.hold[g] + x }))));
+            cAfter -= terms.weight * (n0 - n1);
+          }
+          if (!sized) { if (cAfter < before) return { i, terms, amount: x, pay: before - cAfter }; continue; }   // giving must pay the giver
+          if (cAfter < before && (!pick || before - cAfter > pick.pay)) pick = { i, terms, amount: x, pay: before - cAfter };
         }
+        if (pick) return pick;
       }
       return null;
     };
     // the receivers short of g, each with its gift as it stands
-    const open = [];
+    // (with giftWhenPays, ODD §2 Ties, Decided 2026-11-23: every campmate it may go to, short or
+    // not, with no cap but what is held and the receiver's room)
+    const open = [], GWP = PARAMETERS.exchange.giftWhenPays, fd = !!(G && G.restores);
     for (const j of here) {
-      const need = shortfall(j, g);
-      if (need > 0) { const gave = new Set(); open.push({ j, need, gave, gift: giftFor(j, need, gave) }); }
+      const short = shortfall(j, g);
+      const need = GWP ? (fd ? !isInfant(j) : !j.carer) ? Infinity : 0 : short;
+      if (need > 0) { const gave = new Set(); open.push({ j, need, short, gave, gift: giftFor(j, need, gave, short) }); }
     }
     // the gift that pays its giver most goes first (ODD §2 Ties, Who is given to first, Decided
     // 2026-11-15), until none pays; after each, those whose giver just gave are weighed again
@@ -255,10 +530,12 @@ function giftsAt(world, here) {
       const { j } = r, { i, terms, amount } = r.gift;
       i.hold[g] -= amount; i.mu = null;
       j.hold[g] += amount; j.mu = null;
+      memo.delete(i); memo.delete(j);
       received(j, i, amount);
-      r.need -= amount; r.gave.add(i);
+      if (world.promises) gotGift(j, i, g, amount);   // promises kept (planner.js, ODD §7.6)
+      r.need -= amount; r.short = Math.max(0, r.short - amount); r.gave.add(i);
       if (g === 'grain') world.creditReturn(i, j, amount);
-      bookGift(i, j, terms, day);
+      bookGift(i, j, terms, day, giftDays(j, G && G.restores ? 'food' : g, G && G.restores ? amount * G.restores : amount));
       // food a giver brings (what a woman expects of a father, ODD §7.4): in the record of
       // the one the gift is to, or of the child's keeper
       if (G && G.restores) {
@@ -267,7 +544,7 @@ function giftsAt(world, here) {
       }
       world.giftsToday = (world.giftsToday || 0) + 1;
       world.giftAmounts[g] = (world.giftAmounts[g] || 0) + amount;   // all time, by good (measures)
-      for (const o of open) if (o === r || (o.gift && o.gift.i === i)) o.gift = o.need > 1e-9 ? giftFor(o.j, o.need, o.gave) : null;
+      for (const o of open) if (o === r || (o.gift && o.gift.i === i)) o.gift = o.need > 1e-9 ? giftFor(o.j, o.need, o.gave, o.short) : null;
     }
   }
 }
@@ -416,6 +693,8 @@ function trade(world, hex, i, g, j, l, deal) {
   }
   if (moved <= 0) return;
   i.tradedToday = j.tradedToday = true;
+  // what each side sold, for learning what its extra fetches (ODD §7.6, Decided 2026-11-22)
+  if (E.learnSales) { soldAdd(i, g, moved); soldAdd(j, l, moved * deal.r); }
   // the price in the pair's own quote: units of the first good per unit of the second
   const key = pairKey(g, l), first = key.split('|')[0];
   const p = first === l ? deal.r : 1 / deal.r;
@@ -424,6 +703,14 @@ function trade(world, hex, i, g, j, l, deal) {
     errI: Math.log(estRatio(i, j, l, g, world) / ownRatio(j, world, l, g)),
     errJ: Math.log(estRatio(j, i, l, g, world) / ownRatio(i, world, l, g)) });
   // kindness, judged against each side's own fair middle (ODD §2 Ties)
-  i.traded(j.id, world.day, deal.r >= deal.fairI, key, p);
-  j.traded(i.id, world.day, deal.r <= deal.fairJ, key, p);
+  // each side's days of use, what it adds to the recent tallies (ODD §2 Ties, Decided 2026-11-21):
+  // g in j's use, l in i's; a leg that is not food, wood or water takes the other's; neither, 1
+  let dg = 1, dl = 1;
+  if (E.barterDays) {
+    const a = goodDays(j, g, moved), b = goodDays(i, l, moved * deal.r);
+    dg = a !== null ? a : b !== null ? b : 1;
+    dl = b !== null ? b : dg;
+  }
+  i.traded(j.id, world.day, deal.r >= deal.fairI, key, p, dl, dg);
+  j.traded(i.id, world.day, deal.r <= deal.fairJ, key, p, dg, dl);
 }
